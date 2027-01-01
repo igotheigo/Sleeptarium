@@ -67,3 +67,15 @@ class Mundo:
                       ("c%019x" % (uid * 1000 + k), uid, a, a + 42, datetime.fromtimestamp(a * 60, TZ).date().isoformat()))
         c.commit()
         c.close()
+
+    def historia(self, uid, txt, fim):
+        """Uma letra por dia, a ultima em `fim`: b noite boa, v vermelha, . sem registro. Deitou 23:00, meta 5."""
+        c = A.sqlite3.connect(str(self.dir / "sleeptarium.db"))
+        for k, x in enumerate(reversed(txt)):
+            if x != ".":
+                bem = mi(fim + " 06:45") - k * 1440
+                w = bem - 45 * (x == "v")
+                c.execute("INSERT INTO sleeps(id,user_id,kind,open,bed,wake,goal,cycle,lat,screen,face,day,bed_local,tz,created_at) VALUES(?,?,'noite',0,?,?,5,90,15,0,4,?,1380,'America/Fortaleza',0)",
+                          ("%020x" % (uid * 100000 + k), uid, bem - 465, w, datetime.fromtimestamp(w * 60, TZ).date().isoformat()))
+        c.commit()
+        c.close()

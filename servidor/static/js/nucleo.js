@@ -129,6 +129,7 @@ const T = {
   ajustes: '<path d="M4 7.500h9M18 7.500h2M4 16.500h2M11 16.500h9"/><circle cx="15.500" cy="7.500" r="2.500"/><circle cx="8.500" cy="16.500" r="2.500"/>',
   dormir: '<path d="M9 3.500h6M10 3.500v4C7 9 4.500 11.500 4.500 15a5.500 5.500 0 0 0 5.500 5.500h4a5.500 5.500 0 0 0 5.500-5.500C19.500 11.500 17 9 14 7.500v-4"/><path d="M12 17.500v-4M12 14.500c0-2 1.500-3 3-3M12 15.500c0-1.500-1.200-2.300-2.500-2.300"/>',
   calendario: '<rect x="4" y="5.500" width="16" height="14.500" rx="3"/><path d="M4 10h16M8.500 3.500v3.500M15.500 3.500v3.500"/>', padroes: '<path d="M5 19.500V13M12 19.500V5M19 19.500v-9.500"/>',
+  estante: '<path d="M4 20.500h16M4 11.500h16M7 11.500V7.500a2 2 0 0 1 2-2h0a2 2 0 0 1 2 2v4M14 11.500v-5h3.500v5M6.500 20.500v-5H10v5M13 20.500v-3.500a2 2 0 0 1 2-2h0a2 2 0 0 1 2 2v3.500"/>',
   folha: '<path d="M5 19C4 10 9 4.500 19.500 4.500 20 14 15 19.500 7.500 17.500M5 19c1.500-4.500 4.500-7.500 9-9.500"/>',
 };
 export const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${T[n]}</svg>`;

@@ -151,7 +151,7 @@ def historia(txt):
     return [noite(x, **LETRA[c]) for x, c in zip(dias("2026-10-01", len(txt)), txt) if c != "."]
 
 
-H_ = {"": 0, "b": 1, "bbb": 3, "bbbv": 2, "bbbvv": 1, "bbbvvv": 0, "bbbvvvvvvb": 1, "v": 0, "bbaab": 3, "bb..b": 3, "bbtt": 2, "bqbr": 2, "bvbvbv": 0, "b" * 28: 28, "b" * 40: 28, "b" * 40 + "vvv": 25, "b" * 40 + "v" * 28: 0, "b" * 10 + "v" * 10: 0}
+H_ = {"": 0, "b": 1, "bbb": 3, "bbbv": 2, "bbbvv": 1, "bbbvvv": 0, "bbbvvvvvvb": 1, "v": 0, "bbaab": 3, "bb..b": 3, "bbtt": 2, "bqbr": 2, "bvbvbv": 0, "b" * 27: 27, "b" * 28: 0, "b" * 40: 12, "b" * 40 + "vvv": 9, "b" * 40 + "v" * 28: 0, "b" * 27 + "v" + "b": 27, "b" * 10 + "v" * 10: 0}
 js = "import { plantas } from '%s/servidor/static/js/jardim.js'; import fs from 'fs'; console.log(JSON.stringify(JSON.parse(fs.readFileSync(0, 'utf8')).map((n) => plantas(n))));" % RAIZ
 o = subprocess.run(["node", "--input-type=module", "-e", js], input=json.dumps([historia(t) for t in H_] + [historia("bbbvb")[::-1]]), capture_output=True, text=True)
 pl = json.loads(o.stdout) if not o.returncode else print(o.stderr) or []
@@ -159,6 +159,16 @@ for (t, k), r_ in zip(H_.items(), pl):
     ver("plantas em '%s'" % t, len(r_) == k and [x["i"] for x in r_] == list(range(k)), len(r_))
 ver("some a mais nova, e a proxima nasce no lugar dela; a ordem da lista nao importa", [x["dia"][-2:] for x in pl[-1]] == ["01", "02", "05"] and [x["idade"] for x in pl[-1]] == [3, 2, 0], pl[-1])
 ver("as tres listas de exemplo tem as cores que dizem ter", [R.cor(x) for x in historia("bqvatr")] == ["verde", "verde", "vermelho", "amarelo", "verde", "vermelho"], [R.cor(x) for x in historia("bqvatr")])
+# ---- estante e raridades
+js = "import { jardins, raridades } from '%s/servidor/static/js/jardim.js'; import fs from 'fs'; console.log(JSON.stringify(JSON.parse(fs.readFileSync(0, 'utf8')).map((n) => [jardins(n), raridades(n).map((x) => x.dia)])));" % RAIZ
+HS = ["b" * 27, "b" * 28, "b" * 28 + "v" * 5, "b" * 57, "b" * 6 + "." + "b" * 6, "b" * 7 + "v", "bbbabbb", "b" * 7 + "v" + "b" * 14, "b" * 30 + "v" * 9, ""]
+e_ = dict(zip(HS, json.loads(subprocess.run(["node", "--input-type=module", "-e", js], input=json.dumps([historia(t) for t in HS]), capture_output=True, text=True).stdout)))
+ver("27 ainda nao completa, 28 completa e comeca outro", [len(e_[t][0]["cheios"]) for t in HS[:4]] == [0, 1, 1, 2] and len(e_["b" * 57][0]["mudas"]) == 1)
+ver("vermelha nao tira nada da estante", len(e_[HS[2]][0]["cheios"][0]["mudas"]) == 28 and e_[HS[2]][0]["mudas"] == [])
+ver("garrafao guardado: do dia 1 ao 28, tudo crescido", (lambda j: j["dia"] == "2026-10-28" and j["mudas"][0]["dia"] == "2026-10-01" and all(x["idade"] == 7 for x in j["mudas"]))(e_["b" * 28][0]["cheios"][0]))
+ver("raridades so com noites seguidas", [e_[t][1] for t in (HS[4], HS[6], "")] == [[None] * 3] * 3, [e_[t][1] for t in HS])
+ver("ficam depois de quebrar, com o dia da primeira vez", e_[HS[5]][1] == ["2026-10-07", None, None] and e_[HS[7]][1] == ["2026-10-07", "2026-10-22", None] and e_[HS[8]][1] == ["2026-10-07", "2026-10-14", "2026-10-30"], e_[HS[7]][1])
+
 # ---- acordar no meio da noite: deitou 23:00 (0), dorme 23:15, meta 5 (ideal 6:45 = 465)
 q = lambda ps, w=465, **k: noite(wake=w, pausas=ps, **k)  # noqa: E731
 b0 = q([])["bed"]

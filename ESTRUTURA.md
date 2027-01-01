@@ -11,6 +11,7 @@
 - `sono.js` - a mesma conta de `sono.py` no aparelho, horas e frases
 - `dormir.js` - aba Dormir, tela de quem está deitado, folhas de acordar, noite esquecida e cochilo
 - `lembretes.js` - permissão e inscrição do aparelho nos avisos
+- `estante.js` - garrafões completos e raridades
 - `calendario.js` - mês que desliza e a folha de um dia
 - `padroes.js` - achados e gráficos
 - `jardim.js` / `caras.js` - terrário e as cinco carinhas

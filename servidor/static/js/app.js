@@ -3,13 +3,15 @@ import { $, S, api, aplicarTema, aviso, comPendentes, el, ic } from './nucleo.js
 import { doAparelho, drenar, receber } from './estado.js';
 import { telaDormir, telaSono } from './dormir.js';
 import { telaCalendario } from './calendario.js';
+import { telaEstante } from './estante.js';
 import { telaPadroes } from './padroes.js';
 import { conferir } from './lembretes.js';
 import { telaAjustes, telaContas, telaEntrar } from './ajustes.js';
 
 const t = (id) => document.getElementById(id);
-const TELAS = ['entrar', 'dormir', 'calendario', 'padroes', 'ajustes', 'contas'];
+const TELAS = ['entrar', 'dormir', 'calendario', 'padroes', 'estante', 'ajustes', 'contas'];
 const ABAS = [['dormir', 'Dormir'], ['calendario', 'Calendário'], ['padroes', 'Padrões']];
+const OUTRAS = { estante: telaEstante, ajustes: telaAjustes, contas: telaContas };
 const DESENHO = { dormir: telaDormir, calendario: telaCalendario, padroes: telaPadroes };
 t('abas').innerHTML = ABAS.map(([id, n]) => `<a href="#/${id}">${ic(id)}<span>${n}</span></a>`).join('');
 let atual = '';
@@ -21,7 +23,7 @@ function rota(mudou = true) {
   if (mudou) document.querySelectorAll('dialog[open]').forEach((d) => { d.close(); d.remove(); });
   aplicarTema(); const rolou = atual === id ? t(id).querySelector('.rolo')?.scrollTop || 0 : 0; mostra(id);
   const deitado = telaSono(t('sono')); document.querySelector('main').inert = t('abas').inert = deitado;
-  if (DESENHO[id]) DESENHO[id](t(id)); else if (atual !== id) (id === 'ajustes' ? telaAjustes : telaContas)(t(id));
+  if (DESENHO[id]) DESENHO[id](t(id)); else if (atual !== id) OUTRAS[id](t(id));
   t(id).querySelector('.rolo')?.scrollTo(0, rolou); atual = id;
 }
 addEventListener('hashchange', () => rota());

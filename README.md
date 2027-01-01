@@ -8,6 +8,7 @@ Assistente de sono para servidor próprio. Você escolhe de 1 a 5 ciclos, toca e
 - **Lembretes:** hora de deitar e "esqueci de marcar", no app instalado pelo Chrome. Não são despertador. A VM precisa de internet para mandar.
 - **Calendário:** verde se acordou no fim do ciclo escolhido (30 min para mais ou para menos), amarelo no fim do ciclo vizinho, vermelho no resto.
 - **Sequência:** noites verdes seguidas de 4 ou 5 ciclos.
+- **Terrário:** com 28 plantas o garrafão vai para a estante e começa outro. Com 7, 14 e 30 noites seguidas chega uma raridade, que fica para sempre.
 - **Padrões:** tela antes de deitar, hora de deitar, regularidade, fim de ciclo. Só mostra o que tem noites suficientes e diferença clara. Sugere outro tamanho de ciclo se o seu parecer diferente.
 - **Esqueceu de marcar?** Escolha o horário em que acordou, ou preencha um dia sem registro (até 7 dias). O que já foi registrado não muda.
 - **Sem internet:** abre, registra e envia quando a conexão volta.

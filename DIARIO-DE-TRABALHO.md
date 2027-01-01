@@ -35,3 +35,12 @@ Pedido do Igor: fazer primeiro estas três ideias; as outras ficam para depois (
 **Achados nos testes:** a biblioteca de avisos recusa assinatura com endereço de site, só aceita e-mail (usado o noreply do GitHub do Igor); o aviso cobria os botões da tela escura; o navegador simplificado do teste não mostra avisos.
 
 **NÃO verificado:** aviso chegando de verdade pelo serviço do Google (daqui não há acesso a ele; cifra, assinatura e exibição foram testadas em separado), no Moto e no Hermit.
+
+## 01/01/2027 - versão 1.3: raridades e estante
+Pedido do Igor: fazer as ideias 1 e 2 da lista; a 3 (visitas) foi para a gaveta (`sleeptarium/GAVETA.md`, no projeto).
+
+- **Raridades:** caracol (7 noites seguidas), sapinho pingo-de-ouro (14) e flor-da-lua (30). Chegam na primeira vez e ficam para sempre, mesmo se a sequência quebrar. "Ficar para sempre" foi sugestão minha, ele não respondeu. Passam de um garrafão para o outro.
+- **Estante:** com 28 plantas o garrafão é guardado e começa outro. Noite vermelha só tira planta do atual. Os guardados não têm vaga-lumes nem perdem a cor.
+- Nada disso é gravado: sai do histórico de noites, então vale também para as noites antigas. Só telas, sem mudança no servidor nem no banco.
+
+**NÃO verificado:** fluidez da troca de garrafão no Moto.
