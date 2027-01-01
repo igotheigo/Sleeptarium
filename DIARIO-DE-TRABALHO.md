@@ -91,3 +91,14 @@ Retorno do Igor com o app já no Moto: "Que horas deitar", "Cochilo" e "Esqueci 
 
 **Confirmado por ele:** o serviço está no ar na VM e abre no Moto (tela da aba Dormir, com a aba Jarros).
 **NÃO verificado:** se 30 ms é "média" no Moto.
+
+## 01/01/2027 - versão 1.8: como foi o dia
+Pedido do Igor: registrar mais hábitos, sem ocupar espaço no menu. Ele aprovou a proposta de uma linha só com painel, e estes seis: tela, café ou energético, comida pesada, álcool, treino e dia estressante.
+
+- **Uma linha** na aba Dormir, no lugar da chave da tela e com a mesma altura. O toque abre o painel; cada marca já fica guardada. "Nada disso hoje" marca e fecha.
+- A marca do dia fica só no aparelho até deitar e vence 18 horas depois do último toque. Não passa de um celular para outro. "Ainda não vou dormir" devolve a marca para a linha.
+- **De manhã** a mesma linha vem recolhida na folha "Bom dia", para completar antes de salvar. Na noite esquecida também, já com a marca da véspera, se houver.
+- **Banco:** coluna `habits`, nula quando a pessoa não informou. `screen` continua preenchida, então a versão anterior ainda funciona se for preciso voltar. As noites antigas só contam para a tela.
+- **Padrões:** um achado por hábito, na nota ao acordar e na demora para dormir. Com seis comparações ao mesmo tempo, o rigor antigo acusaria algum hábito à toa em cerca de 40% das pessoas (simulado com 21 e 40 noites). Com o novo, de 4 a 7%. O preço: um efeito de 1 ponto na nota aparece em 60% dos casos com 40 noites, e em 95% com 90.
+
+**NÃO verificado:** uso no Moto.

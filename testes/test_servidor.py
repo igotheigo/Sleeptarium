@@ -37,7 +37,7 @@ ver("sem entrar: 401 em tudo", all(m.cli().get(u, headers=H).status_code == 401 
 # ---- deitar e acordar
 t = mi("2027-01-10 23:00")
 r = p(adm, "/api/deitar", {"id": i(1), "em": t, "meta": 5, "tela": True, "lat": 15, "ciclo": 90})
-ver("deitou", r.status_code == 200 and r.json["sono"]["aberto"] == {"id": i(1), "kind": "noite", "bed": t, "goal": 5, "cycle": 90, "lat": 15, "screen": True, "pausas": []}, r.json)
+ver("deitou", r.status_code == 200 and r.json["sono"]["aberto"] == {"id": i(1), "kind": "noite", "bed": t, "goal": 5, "cycle": 90, "lat": 15, "screen": True, "habits": None, "pausas": []}, r.json)
 ver("mesmo toque de novo nao duplica", p(adm, "/api/deitar", {"id": i(1), "em": t, "meta": 5}).status_code == 200)
 ver("dois sonos abertos nao", p(adm, "/api/deitar", {"id": i(2), "em": t + 1, "meta": 5}).status_code == 409)
 ver("acordar no futuro nao", p(adm, "/api/acordar", {"id": i(1), "em": t + 400, "cara": 4}).status_code == 400)
@@ -297,10 +297,47 @@ for volta in range(2):
     va = A.create_app({"DATA": str(velha), "AGORA": lambda: mi("2027-01-11 06:40") * 60.0}).test_client()
 r = p(va, "/api/login", {"username": "igor", "password": "segredo1"}).json["sono"]
 ver("banco da versao 1 segue inteiro, com a noite em andamento", r["noites"][0]["cor"] == "verde" and r["noites"][0]["pausas"] == [] and len(copias.lista(velha)) == 1 and "pausas" not in [x[1] for x in A.sqlite3.connect(str(copias.lista(velha)[0][1])).execute("PRAGMA table_info(sleeps)")] and r["aberto"]["id"] == i(2) and p(va, "/api/acordar", {"id": i(2), "em": mi("2027-01-11 06:40"), "cara": 5}).json["sono"]["seq"]["atual"] == 2, r)
-ver("restaurar copia de versao antiga poe as colunas novas", copias.restaurar(velha, "2027-01-11", A.preparar).startswith("Pronto") and va.get("/api/state", headers=H).json["sono"]["noites"][0]["dream"] == "")
+ver("restaurar copia de versao antiga poe as colunas novas", copias.restaurar(velha, "2027-01-11", A.preparar).startswith("Pronto") and va.get("/api/state", headers=H).json["sono"]["noites"][0]["dream"] == "" and va.get("/api/state", headers=H).json["sono"]["noites"][0]["habits"] is None)
 c = A.sqlite3.connect(str(velha / "sleeptarium.db"))
 c.execute("INSERT INTO sleeps(id,user_id,kind,open,bed,wake,goal,face,day,bed_local,tz,created_at) VALUES('z',1,'noite',0,1,2,5,4,'2027-01-01',1,'x',0)")
 ver("e a versao 1 ainda grava nele, se precisar voltar", c.execute("SELECT pausas FROM sleeps WHERE id='z'").fetchone()[0] == "[]")
+
+# ---- habitos do dia (num servidor novo, para nao mexer nas contas de cima)
+mh = Mundo("2027-02-01 23:00")
+h1 = mh.cli()
+p(h1, "/api/setup", {"username": "igor", "password": "segredo1"})
+d_ = lambda k, **x: p(h1, "/api/deitar", dict({"id": i(k), "em": mi("2027-02-01 23:00"), "meta": 5}, **x))  # noqa: E731
+ver("habito torto: recusa", [d_(1, habitos=x).status_code for x in ("cafe", ["vinho"], [1], ["cafe"] * 7, {"cafe": 1}, True, [["cafe"]])] == [400] * 7 and h1.get("/api/state", headers=H).json["sono"]["aberto"] is None)
+r = d_(1, habitos=["cafe", "tela", "cafe"]).json["sono"]["aberto"]
+ver("deitou com habitos, na ordem e sem repetir", (r["habits"], r["screen"]) == (["tela", "cafe"], True), r)
+mh.agora("2027-02-02 06:45")
+ac = lambda k, t, **x: p(h1, "/api/acordar", dict({"id": i(k), "em": mi(t), "cara": 4}, **x))  # noqa: E731
+ver("habito torto ao acordar: recusa e a noite segue aberta", ac(1, "2027-02-02 06:45", habitos=["x"]).status_code == 400 and h1.get("/api/state", headers=H).json["sono"]["aberto"] is not None)
+r = ac(1, "2027-02-02 06:45", habitos=["cafe", "estresse"]).json["sono"]["noites"][-1]
+ver("da para completar ao acordar", (r["habits"], r["screen"]) == (["cafe", "estresse"], False), r)
+ver("depois de salva nao muda mais", ac(1, "2027-02-02 06:45", habitos=[]).json["sono"]["noites"][-1] == r)
+mh.agora("2027-02-02 23:00")
+d_(2, em=mi("2027-02-02 23:00"), habitos=None)
+mh.agora("2027-02-03 06:45")
+r = ac(2, "2027-02-03 06:45").json["sono"]["noites"][-1]
+ver("nao informou e diferente de nada disso", (r["habits"], r["screen"]) == (None, None), r)
+mh.agora("2027-02-03 23:00")
+d_(3, em=mi("2027-02-03 23:00"), habitos=[])
+mh.agora("2027-02-04 06:45")
+r = ac(3, "2027-02-04 06:45").json["sono"]["noites"][-1]
+ver("nada disso", (r["habits"], r["screen"]) == ([], False), r)
+mh.agora("2027-02-04 23:00")
+r = d_(4, em=mi("2027-02-04 23:00"), tela=True).json["sono"]["aberto"]
+ver("app antigo, que so manda a tela, continua valendo", (r["habits"], r["screen"]) == (None, True), r)
+mh.agora("2027-02-05 06:45")
+ac(4, "2027-02-05 06:45")
+mh.agora("2027-02-06 12:00")
+r = p(h1, "/api/esquecida", {"id": i(5), "deitou": mi("2027-02-05 23:00"), "acordou": mi("2027-02-06 06:45"), "meta": 5, "cara": 3, "habitos": ["alcool"]}).json["sono"]["noites"][-1]
+ver("noite esquecida com habito", (r["habits"], r["screen"], r["late"]) == (["alcool"], False, True), r)
+l_h = [x.split(";")[-1] for x in h1.get("/api/me/noites.csv", headers=H).data.decode().split("\r\n")]
+ver("na planilha", l_h == ["habitos", "cafe, estresse", "", "nenhum", "", "alcool", ""], l_h)
+p(h1, "/api/admin/users", {"username": "bia", "password": "segredo2"})
+ver("o ADM nao recebe habito de ninguem", not any(x in json.dumps([h1.get(u, headers=H).json for u in ("/api/admin/users",)]) for x in ("habit", "alcool", "screen")))
 
 # ---- arquivos
 sw = adm.get("/sw.js")

@@ -2,6 +2,7 @@
 
 Aqui nao ha banco nem rede: so contas, para dar para testar. Todos os horarios sao MINUTOS desde 1970 (inteiros).
 Uma noite e um dicionario: bed, wake, goal, cycle, lat, face, speed ('rapido'|'demorei'|None), screen (bool|None),
+habits (lista do que a pessoa marcou no dia; [] = nada disso; None = nao informou),
 late (preenchida depois), day ('AAAA-MM-DD' em que a pessoa acordou), bed_local (minuto do dia em que deitou, 0 a 1439) e
 pausas (horas em que acordou no meio da noite e voltou a dormir).
 A mesma conta da cor existe em static/js/sono.js (o app precisa dela sem internet); testes/test_regras.py compara as duas.
@@ -16,6 +17,14 @@ LAT = 15                          # minutos para pegar no sono enquanto nao se s
 LAT_DE = {"rapido": 15, "demorei": 35}   # valor usado para "ate 20 min" e "de 21 a 50 min"
 META_BOA = 4                      # a sequencia so conta metas de 4 ou 5 ciclos
 DIAS_ESQUECIDA = 7                # ate quantos dias atras da para preencher uma noite sem registro
+# o que pode mexer com o sono, na ordem da tela (os mesmos de static/js/habitos.js): id -> (titulo do achado, "com ...", "sem ...", rende achado de "nao mudou"?)
+HABITOS = {"tela": ("Tela na última hora", "Com tela", "sem tela", "Tela não mudou seu despertar"),
+           "cafe": ("Café ou energético à tarde ou à noite", "Com café ou energético", "sem", "Café não mudou seu despertar"),
+           "comida": ("Comida pesada à noite", "Com comida pesada", "sem", "Comida pesada não mudou seu despertar"),
+           "alcool": ("Álcool", "Com álcool", "sem", None),               # nunca diz que nao atrapalha
+           "treino": ("Treino à noite", "Com treino à noite", "sem", "Treino não mudou seu despertar"),
+           "estresse": ("Dias estressantes", "Depois de um dia estressante", "nos outros dias", None)}
+RIGOR, MIN_HABITO = 2.7, 6       # com seis habitos olhados de uma vez, a folga exigida e maior que nas outras comparacoes (1,7 e 5)
 
 
 def trechos(n):
@@ -141,18 +150,25 @@ def sugerir_ciclo(noites, atual):
 
 
 # ---------------- padroes
+def teve(n, h):
+    """O habito `h` aconteceu antes desta noite? None = nao informado. Noites anteriores a 1.8 so sabem da tela."""
+    if n.get("habits") is not None:
+        return h in n["habits"]
+    return n["screen"] if h == "tela" else None
+
+
 def _media(v):
     return sum(v) / len(v)
 
 
-def _difere(a, b, minimo=5, passo=0.5):
+def _difere(a, b, minimo=5, passo=0.5, rigor=1.7):
     """Diferenca de medias (a - b) se ela for grande o bastante para nao ser so acaso; senao None."""
     if len(a) < minimo or len(b) < minimo:
         return None
     ma, mb = _media(a), _media(b)
     va, vb = sum((x - ma) ** 2 for x in a) / (len(a) - 1), sum((x - mb) ** 2 for x in b) / (len(b) - 1)
     erro = math.sqrt(va / len(a) + vb / len(b)) or 1e-9
-    return ma - mb if abs(ma - mb) >= passo and abs(ma - mb) / erro >= 1.7 else None
+    return ma - mb if abs(ma - mb) >= passo and abs(ma - mb) / erro >= rigor else None
 
 
 def _n(x):
@@ -181,17 +197,22 @@ def padroes(todas, cochilos=()):
     def por(id_, tipo, titulo, texto, k):
         r.append({"id": id_, "tipo": tipo, "titulo": titulo, "texto": texto, "noites": k})
     ult = noites[-14:]
-    # tela na ultima hora
-    com, sem = [n for n in noites if n["screen"] is True], [n for n in noites if n["screen"] is False]
-    fc, fs = [n["face"] for n in com], [n["face"] for n in sem]
-    d = _difere(fs, fc)
-    if d is not None and d > 0:
-        por("tela", "evitar", "Tela na última hora", "Com tela você acorda com nota %s em média; sem tela, %s." % (_n(_media(fc)), _n(_media(fs))), len(com) + len(sem))
-    elif d is None and len(com) >= 10 and len(sem) >= 10:
-        por("tela", "neutro", "Tela não mudou seu despertar", "Nota %s com tela e %s sem tela: perto demais para dizer que atrapalha." % (_n(_media(fc)), _n(_media(fs))), len(com) + len(sem))
-    dc, ds = [n["speed"] == "demorei" for n in com if n["speed"]], [n["speed"] == "demorei" for n in sem if n["speed"]]
-    if len(dc) >= 6 and len(ds) >= 6 and _media(dc) - _media(ds) >= 0.3:
-        por("tela-sono", "evitar", "Com tela, o sono demora", "Você demorou a dormir em %d de %d noites com tela, e em %d de %d sem tela." % (sum(dc), len(dc), sum(ds), len(ds)), len(dc) + len(ds))
+    # o que a pessoa marcou no dia
+    for h, (titulo, com_, sem_h, igual) in HABITOS.items():
+        com, sem = [n for n in noites if teve(n, h) is True], [n for n in noites if teve(n, h) is False]
+        fc, fs = [n["face"] for n in com], [n["face"] for n in sem]
+        d = _difere(fs, fc, minimo=MIN_HABITO, rigor=RIGOR)
+        if d is not None and d > 0:
+            por(h, "atencao" if h == "estresse" else "evitar", titulo, "%s você acorda com nota %s em média; %s, %s." % (com_, _n(_media(fc)), sem_h, _n(_media(fs))), len(com) + len(sem))
+        elif d is not None and h == "treino":                       # o unico que pode fazer bem; dos outros, o app nunca diz "continue"
+            por(h, "manter", titulo, "Você acorda melhor assim: nota %s, contra %s sem treino." % (_n(_media(fc)), _n(_media(fs))), len(com) + len(sem))
+        elif d is None and igual and len(com) >= 10 and len(sem) >= 10 and abs(_media(fc) - _media(fs)) < 0.5:
+            por(h, "neutro", igual, "Nota %s com e %s sem: perto demais para dizer que atrapalha." % (_n(_media(fc)), _n(_media(fs))), len(com) + len(sem))
+        dc, ds = [n["speed"] == "demorei" for n in com if n["speed"]], [n["speed"] == "demorei" for n in sem if n["speed"]]
+        if len(dc) >= 6 and len(ds) >= 6 and _media(dc) - _media(ds) >= 0.3:
+            m = _media(dc + ds)
+            if _media(dc) - _media(ds) >= RIGOR * math.sqrt(m * (1 - m) * (1 / len(dc) + 1 / len(ds))):
+                por(h + "-sono", "atencao" if h == "estresse" else "evitar", "%s, o sono demora" % com_, "Você demorou a dormir em %d de %d noites assim, e em %d de %d das outras." % (sum(dc), len(dc), sum(ds), len(ds)), len(dc) + len(ds))
     # fim de ciclo x meio de ciclo
     dentro, fora = [n["face"] for n in noites if not dormidos(n)[1]], [n["face"] for n in noites if dormidos(n)[1]]
     d = _difere(dentro, fora)
@@ -265,7 +286,7 @@ def padroes(todas, cochilos=()):
 
 
 # ---------------- resumo do mes
-DO_MES = ("tela", "tela-sono", "hora", "quantidade", "cochilo", "partida")      # achados que comparam noites do mes inteiro
+DO_MES = (*HABITOS, *(h + "-sono" for h in HABITOS), "hora", "quantidade", "cochilo", "partida")      # achados que comparam noites do mes inteiro
 
 
 def resumo(todas, cochilos, mes):

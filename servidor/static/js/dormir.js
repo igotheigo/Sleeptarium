@@ -2,6 +2,7 @@
 import { $, Mola, S, api, aviso, el, esc, folha, guardarPrefs, ic, novoId, reduz } from './nucleo.js';
 import { COR_TXT, DIAS_ESQUECIDA, META_BOA, agoraMin, boa, cicloTxt, cor, deitarPara, diaCurto, diaDe, diaTxt, duracao, explica, fim, hora, horaAntes, horaApos, horaCampo, horaNoDia, MARGEM, principais, somaDias, sonoMin, trechos } from './sono.js';
 import { atualizar, deitar, pendentes, registrar } from './estado.js';
+import { campoDia, folhaDoDia, guardarDia, habitosDe, lerDia, linhaDia, marcasDoDia } from './habitos.js';
 import { ligar as ligarAvisos } from './lembretes.js';
 import { NOMES, cara } from './caras.js';
 import { MAX_PLANTAS, jardins, raridades, retratoDe, retratoPlanta, terrario } from './jardim.js';
@@ -10,7 +11,7 @@ import { folhaRaridade } from './jarros.js';
 import { folhaDia } from './calendario.js';
 import { resumoNovo } from './resumo.js';
 
-let meta = 0, tela = false, relogio = 0, nova = '', perdida = null, chegou = [], guardado = null;
+let meta = 0, relogio = 0, nova = '', perdida = null, chegou = [], guardado = null;
 const nc = (n) => `${n} ${n === 1 ? 'ciclo' : 'ciclos'}`;
 const plano = () => ({ bed: agoraMin(), lat: S.sono.lat, cycle: S.sono.ciclo, goal: meta });
 
@@ -45,13 +46,13 @@ export function telaDormir(raiz) {
     <p class="recado">${esc(txt)}${acao ? ` <button type="button">${acao}</button>` : ''}</p>
     <section class="escolha"><h1>Quantos ciclos hoje?</h1>${grupoCaras('Quantos ciclos hoje?', meta, rotCiclo).replace('class="caras"', 'class="caras ciclos"')}
     <div class="previsao" aria-live="polite"></div>
-    <label class="chave tela-uso"><span>Usei muito a tela na última hora</span><input type="checkbox" role="switch" ${tela ? 'checked' : ''}></label>
+    ${linhaDia(marcasDoDia())}
     <button type="button" class="bt forte deitei">Deitei</button>
     <div class="extras"><button type="button" class="que-horas">${ic('despertador')}<span>Que horas deitar</span></button><button type="button" class="cochilo">${ic('cochilo')}<span>Cochilo</span></button><button type="button" class="esqueci">${ic('esqueci')}<span>Esqueci de registrar</span></button></div></section></div></div>`;
   prever(raiz);
   liga($('.ciclos', raiz), false, (v) => { meta = +v; prever(raiz); });
-  $('.tela-uso input', raiz).onchange = (e) => { tela = e.target.checked; };
-  $('.deitei', raiz).onclick = () => { const t = tela; tela = false; deitar('noite', meta, t); };
+  $('.linha-dia', raiz).onclick = (e) => folhaDoDia(e.currentTarget);
+  $('.deitei', raiz).onclick = () => { const h = marcasDoDia(); guardarDia(null); deitar('noite', meta, h); };
   $('.cochilo', raiz).onclick = folhaCochilo; $('.esqueci', raiz).onclick = () => folhaEsquecida(); $('.que-horas', raiz).onclick = folhaQueHoras;
   const b = $('.recado button', raiz); if (b) b.onclick = () => (tipo === 'falta' ? folhaEsquecida(s.seq.falta) : tipo === 'ciclo' ? (location.hash = '#/padroes') : tipo === 'resumo' ? (location.hash = '#/resumo/' + qual) : folhaDia(s.hoje));
   $('.vidraria', raiz).onclick = (e) => { const m = e.target.closest('.muda'); if (m) folhaDia(m.dataset.dia); else { const b = e.target.closest('.bicho'); if (b) folhaRaridade(b.dataset.b); } };
@@ -104,7 +105,7 @@ export function telaSono(raiz) {
     $('.escolher', raiz).onclick = () => folhaAcordar(true);
     const vo = $('.volta', raiz);
     if (vo) vo.onclick = () => { const em = agoraMin(); registrar('pausa', { id: a.id, em }); aviso('Ciclos recontados.', 'Desfazer', () => registrar('pausa', { id: a.id, em, tira: true })); };
-    $('.desisto', raiz).onclick = () => { const c = { id: novoId(), tipo: a.kind, em: a.bed, meta: a.goal || undefined, tela: !!a.screen, lat: a.lat, ciclo: a.cycle }; registrar('desistir', { id: a.id }); aviso('Registro descartado.', 'Desfazer', () => { registrar('deitar', c); for (const em of ps) registrar('pausa', { id: c.id, em }); }); };
+    $('.desisto', raiz).onclick = () => { const c = { id: novoId(), tipo: a.kind, em: a.bed, meta: a.goal || undefined, habitos: noite ? habitosDe(a) : undefined, lat: a.lat, ciclo: a.cycle }; if (noite) guardarDia(c.habitos); registrar('desistir', { id: a.id }); aviso('Registro descartado.', 'Desfazer', () => { if (noite) guardarDia(null); registrar('deitar', c); for (const em of ps) registrar('pausa', { id: c.id, em }); }); };
   };
   raiz.dataset.h = ''; pinta(); batida = setInterval(() => { if (!document.hidden) pinta(); }, 5000);
   if (raiz.hidden || abre.alvo === 0) { raiz.hidden = false; abre.ir(1, { resposta: 0.5 }); }
@@ -115,11 +116,12 @@ function fimCochilo(t) { const a = S.sono.aberto; registrar('acordar', { id: a.i
 /* ---------------- acordar */
 const campoHora = (nome, id, v) => `<label class="hora-campo"><span>${nome}</span><input type="time" id="${id}" value="${v}" required></label>`;
 function folhaAcordar(escolher) {
-  const a = S.sono.aberto, noite = a.kind === 'noite'; let em = agoraMin(), face = 0, vel = null;
+  const a = S.sono.aberto, noite = a.kind === 'noite'; let em = agoraMin(), face = 0, vel = null, hab = noite ? habitosDe(a) : null;
   const palpite = noite ? Math.min(agoraMin(), fim(a, a.goal)) : agoraMin();
   const c = el(`<form class="pilha acordar">${escolher ? campoHora('Acordei às', 'h-acordei', horaCampo(Math.max(a.bed + 1, palpite))) : `<p class="hora-fixa"><span>Acordei às</span><b>${hora(em)}</b></p>`}
     ${noite ? `<div class="bloco"><h3>Como você acordou?</h3>${grupoCaras('Como você acordou?', 0, rotCara)}</div><div class="bloco"><h3>Para pegar no sono <small>pode pular</small></h3>${grupoVel}</div><div class="bloco"><button type="button" class="bt leve abre-sonho">Anotar um sonho</button><label class="campo sonho-campo" hidden><span>O que você sonhou? Só você vê.</span><textarea rows="3" maxlength="500"></textarea></label></div>` : ''}
     <p class="erro" role="alert"></p><button class="bt forte" ${noite ? 'disabled' : ''}>Salvar</button><p class="dica centro">Depois de salvo, o registro não muda.</p></form>`);
+  if (noite) $('.abre-sonho', c).parentNode.before(campoDia(hab, (v) => { hab = v; }));
   const f = folha({ titulo: noite ? 'Bom dia' : 'Fim do cochilo', corpo: c, classe: 'de-sono' });
   if (noite) { liga($('.caras', c), false, (v) => { face = +v; $('.bt.forte', c).disabled = false; }); liga($('.opcoes', c), true, (v) => { vel = v; }); $('.abre-sonho', c).onclick = (e) => { e.currentTarget.hidden = true; $('.sonho-campo', c).hidden = false; $('textarea', c).focus(); }; }
   c.onsubmit = async (e) => {
@@ -127,7 +129,7 @@ function folhaAcordar(escolher) {
     if (escolher) { em = horaApos(a.bed, $('input', c).value); if (em > agoraMin()) { er.textContent = `Entre ${hora(a.bed)}, quando você deitou, e agora não passou por esse horário.`; return; } if (em - a.bed > 960) { er.textContent = 'São mais de 16 horas de sono. Confira o horário.'; return; } }
     if (em <= a.bed) { er.textContent = 'Você acabou de deitar.'; return; }
     if (!noite) { f.fechar(); fimCochilo(em); return; }
-    const antes = retrato(); registrar('acordar', { id: a.id, em, cara: face, velocidade: vel, sonho: $('textarea', c).value.split(/\s+/).join(' ').trim() });
+    const antes = retrato(); registrar('acordar', { id: a.id, em, cara: face, velocidade: vel, habitos: hab, sonho: $('textarea', c).value.split(/\s+/).join(' ').trim() });
     resultado(f, c, S.sono.noites.find((n) => n.id === a.id), antes);
   };
 }
@@ -150,14 +152,14 @@ export function folhaEsquecida(dia) {
   const vazios = diasVazios();
   if (pendentes()) { aviso('Espere a conexão voltar para preencher uma noite.'); return; }
   if (!vazios.length) { folha({ titulo: 'Esqueci de registrar', corpo: el(`<p class="dica solta">Os últimos ${DIAS_ESQUECIDA} dias já têm registro, e registro não muda.</p>`) }); return; }
-  let d = vazios.includes(dia) ? dia : vazios[0], alvo = meta || 5, face = 0, vel = null; const id = novoId(), ult = S.sono.noites[S.sono.noites.length - 1];
+  let d = vazios.includes(dia) ? dia : vazios[0], alvo = meta || 5, face = 0, vel = null; const rasc = lerDia(), dela = d === S.sono.hoje && rasc && diaDe(rasc.em) < d ? rasc.itens : null; let hab = dela; const id = novoId(), ult = S.sono.noites[S.sono.noites.length - 1];
   const c = el(`<form class="pilha"><div class="bloco"><h3>Acordei em</h3><div class="dias" role="radiogroup" aria-label="Dia em que acordou">${vazios.map((x) => `<button type="button" role="radio" aria-checked="${x === d}" data-v="${x}">${diaCurto(x, S.sono.hoje)}</button>`).join('')}</div></div>
     <div class="duas">${campoHora('Deitei às', 'h-deitei', ult ? horaCampo(ult.bed) : '23:00')}${campoHora('Acordei às', 'h-acordei', ult ? horaCampo(ult.wake) : '07:00')}</div><p class="dica resumo"></p>
     <div class="bloco"><h3>Qual era a meta?</h3>${grupoCaras('Qual era a meta?', alvo, rotCiclo).replace('class="caras"', 'class="caras ciclos"')}</div>
     <div class="bloco"><h3>Como você acordou?</h3>${grupoCaras('Como você acordou?', 0, rotCara)}</div>
     <div class="bloco"><h3>Para pegar no sono <small>pode pular</small></h3>${grupoVel}</div>
-    <label class="chave"><span>Usei muito a tela na última hora</span><input type="checkbox" role="switch"></label>
     <p class="erro" role="alert"></p><button class="bt forte" disabled>Salvar</button><p class="dica centro">Depois de salvo, o registro não muda.</p></form>`);
+  $('.erro', c).before(campoDia(hab, (v) => { hab = v; }));
   const f = folha({ titulo: 'Esqueci de registrar', corpo: c }), [gd, gm, gc, gv] = ['.dias', '.ciclos', '.caras:not(.ciclos)', '.opcoes'].map((q) => $(q, c));
   const conta = () => { const b = horaNoDia(d, $('#h-acordei', c).value || '07:00'); return [horaAntes(b, $('#h-deitei', c).value || '23:00'), b]; };
   const mostra = () => { const [a, b] = conta(); $('.resumo', c).textContent = `Deitou ${diaTxt(diaDe(a), S.sono.hoje).toLowerCase()} às ${hora(a)}. ${duracao(b - a)} na cama.`; };
@@ -165,7 +167,7 @@ export function folhaEsquecida(dia) {
   c.addEventListener('input', mostra); mostra();
   c.onsubmit = async (e) => {
     e.preventDefault(); const [a, b] = conta(), er = $('.erro', c), bt = $('.bt.forte', c); er.textContent = ''; bt.disabled = true;
-    try { const antes = retrato(); atualizar(await api('POST', '/api/esquecida', { id, tipo: 'noite', deitou: a, acordou: b, meta: alvo, cara: face, velocidade: vel, tela: $('.chave input', c).checked, lat: S.sono.lat, ciclo: S.sono.ciclo })); resultado(f, c, S.sono.noites.find((n) => n.id === id), antes); }
+    try { const antes = retrato(); atualizar(await api('POST', '/api/esquecida', { id, tipo: 'noite', deitou: a, acordou: b, meta: alvo, cara: face, velocidade: vel, habitos: hab, lat: S.sono.lat, ciclo: S.sono.ciclo })); if (dela) guardarDia(null); resultado(f, c, S.sono.noites.find((n) => n.id === id), antes); }
     catch (x) { er.textContent = x.message; bt.disabled = false; }
   };
 }

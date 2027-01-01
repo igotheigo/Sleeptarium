@@ -10,4 +10,5 @@
 8. **Funciona sem internet:** deitar, recontar e acordar vão para a fila do aparelho (`estado.js`). Arquivo novo em `static/` entra na lista `ARQ` do `sw.js`.
 9. Responder ao Igor em português. Na VM: UM bloco colável, testado, com desfazer (skill `bloco-colavel-vm`). Serviço só pelo Tailscale (100.80.17.50).
 10. Coluna nova no banco entra em `NOVAS` (`app.py`): já existe gente com a versão antiga instalada.
-11. Antes de publicar: `python testes/test_regras.py`, `test_servidor.py`, `test_tela.py` e `python instalacao/tests/test_instalar.py`. Atualize `DIARIO-DE-TRABALHO.md`.
+11. **Hábitos do dia** ("Como foi o dia?"): seis, e não mais (decisão do Igor). Ids em `servidor/sono.py` e em `static/js/habitos.js` (o teste compara). Três estados: nulo = não informou, `[]` = nada disso, lista. Não informado nunca conta como "não teve". Ocupa uma linha só na aba Dormir. Álcool e estresse nunca aparecem como "sem efeito", e só treino pode virar "continue assim". Hábito novo aumenta o acaso: meça de novo o `RIGOR`.
+12. Antes de publicar: `python testes/test_regras.py`, `test_servidor.py`, `test_tela.py` e `python instalacao/tests/test_instalar.py`. Atualize `DIARIO-DE-TRABALHO.md`.

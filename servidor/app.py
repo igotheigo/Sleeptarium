@@ -59,7 +59,8 @@ CREATE INDEX IF NOT EXISTS sleeps_dono ON sleeps(user_id, bed);
 CREATE UNIQUE INDEX IF NOT EXISTS um_aberto ON sleeps(user_id) WHERE open=1;
 """
 # colunas que nasceram depois da versao 1: quem ja tem banco ganha na primeira vez que a versao nova sobe
-NOVAS = (("sleeps", "pausas", "TEXT NOT NULL DEFAULT '[]'"), ("users", "tz", "TEXT NOT NULL DEFAULT ''"), ("sleeps", "dream", "TEXT NOT NULL DEFAULT ''"))
+NOVAS = (("sleeps", "pausas", "TEXT NOT NULL DEFAULT '[]'"), ("users", "tz", "TEXT NOT NULL DEFAULT ''"), ("sleeps", "dream", "TEXT NOT NULL DEFAULT ''"),
+         ("sleeps", "habits", "TEXT"))      # lista em json; nulo = nao informou. `screen` acompanha, para a versao antiga e as noites de antes
 
 
 def faltam(c):
@@ -367,11 +368,25 @@ def create_app(config=None):
         return jsonify({"ok": True})
 
     # ---------------- sono ----------------
+    def marcas(x):
+        return {"screen": None if x["screen"] is None else bool(x["screen"]), "habits": None if x["habits"] is None else json.loads(x["habits"])}
+
+    def marcas_ok(j, tipo="noite"):
+        """(screen, habits) para gravar. `habitos`: lista, vazia se nada aconteceu, ou nulo se a pessoa nao informou. So `tela` = app de antes da 1.8."""
+        v = j.get("habitos")
+        if tipo != "noite":
+            return None, None
+        if v is None:
+            return None if "habitos" in j or j.get("tela") is None else int(j["tela"] is True), None
+        if not isinstance(v, list) or len(v) > len(sono.HABITOS) or any(not isinstance(h, str) or h not in sono.HABITOS for h in v):
+            abort(400, "Hábito inválido.")
+        return int("tela" in v), json.dumps([h for h in sono.HABITOS if h in v])
+
     def linhas(uid, tipo):
         r = []
         for x in db().execute("SELECT * FROM sleeps WHERE user_id=? AND kind=? AND open=0 ORDER BY bed", (uid, tipo)):
             n = {k: x[k] for k in ("id", "bed", "wake", "goal", "cycle", "lat", "face", "speed", "day", "bed_local", "dream")}
-            n["screen"] = None if x["screen"] is None else bool(x["screen"])
+            n.update(marcas(x))
             n["late"] = bool(x["late"])
             n["pausas"] = json.loads(x["pausas"])
             r.append(n)
@@ -390,7 +405,7 @@ def create_app(config=None):
             n["cor"] = sono.cor(n)
             n["ciclos"], n["fora"] = sono.dormidos(n)
         return {"hoje": hoje, "noites": noites, "cochilos": [{k: c[k] for k in ("id", "bed", "wake", "day")} for c in cochilos],
-                "aberto": None if a is None else dict({k: a[k] for k in ("id", "kind", "bed", "goal", "cycle", "lat")}, screen=a["screen"] == 1, pausas=json.loads(a["pausas"])),
+                "aberto": None if a is None else dict({k: a[k] for k in ("id", "kind", "bed", "goal", "cycle", "lat")}, **marcas(a), pausas=json.loads(a["pausas"])),
                 "seq": sono.sequencia(noites, hoje), "ciclo": u["cycle"], "lat": sono.prever_latencia(noites), "sugestao": sug,
                 "padroes": sono.padroes(noites, cochilos), "margem": sono.MARGEM}
 
@@ -413,9 +428,6 @@ def create_app(config=None):
         if isinstance(v, bool) or v not in opcoes:
             abort(400, msg)
         return v
-
-    def tela_ok(v):
-        return None if v is None else int(v is True)
 
     def respostas(j, tipo):
         """Carinha (obrigatoria na noite) e tempo para dormir (pode pular)."""
@@ -473,8 +485,8 @@ def create_app(config=None):
                 if db().execute("SELECT 1 FROM sleeps WHERE user_id=? AND open=0 AND wake>? LIMIT 1", (u["id"], t)).fetchone():
                     abort(409, "Esse horário cruza com um sono já registrado.")
                 lat, c = ver_lat(j)
-                db().execute("INSERT INTO sleeps(id,user_id,kind,bed,goal,cycle,lat,screen,bed_local,tz,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
-                             (i, u["id"], tipo, t, meta, c, lat, tela_ok(j.get("tela")) if tipo == "noite" else None, local(t).hour * 60 + local(t).minute, fuso()[0], time.time()))
+                db().execute("INSERT INTO sleeps(id,user_id,kind,bed,goal,cycle,lat,screen,habits,bed_local,tz,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                             (i, u["id"], tipo, t, meta, c, lat, *marcas_ok(j, tipo), local(t).hour * 60 + local(t).minute, fuso()[0], time.time()))
                 db().commit()
         return jsonify(tudo())
 
@@ -492,6 +504,8 @@ def create_app(config=None):
                 ps = [p for p in json.loads(x["pausas"]) if p < t]      # depois de levantar de vez nao ha o que recontar
                 sonho = sonho_ok(j.get("sonho")) if x["kind"] == "noite" else ""
                 db().execute("UPDATE sleeps SET open=0, wake=?, face=?, speed=?, day=?, pausas=?, dream=? WHERE id=? AND open=1", (t, cara, vel, local(t).date().isoformat(), json.dumps(ps), sonho, i))
+                if x["kind"] == "noite" and "habitos" in j:       # da para completar de manha, antes de a noite ser salva
+                    db().execute("UPDATE sleeps SET screen=?, habits=? WHERE id=?", (*marcas_ok(j), i))
                 db().commit()
         return jsonify(tudo())
 
@@ -548,8 +562,8 @@ def create_app(config=None):
                 if ab is not None and b > ab["bed"]:
                     abort(409, "Esse horário cruza com o sono em andamento.")
                 lat, c = ver_lat(j)
-                db().execute("INSERT INTO sleeps(id,user_id,kind,open,bed,wake,goal,cycle,lat,screen,face,speed,late,day,bed_local,tz,created_at) VALUES(?,?,?,0,?,?,?,?,?,?,?,?,1,?,?,?,?)",
-                             (i, u["id"], tipo, a, b, meta, c, lat, tela_ok(j.get("tela")) if tipo == "noite" else None, cara, vel, dia.isoformat(), local(a).hour * 60 + local(a).minute, fuso()[0], time.time()))
+                db().execute("INSERT INTO sleeps(id,user_id,kind,open,bed,wake,goal,cycle,lat,screen,habits,face,speed,late,day,bed_local,tz,created_at) VALUES(?,?,?,0,?,?,?,?,?,?,?,?,?,1,?,?,?,?)",
+                             (i, u["id"], tipo, a, b, meta, c, lat, *marcas_ok(j, tipo), cara, vel, dia.isoformat(), local(a).hour * 60 + local(a).minute, fuso()[0], time.time()))
                 db().commit()
         return jsonify(tudo())
 
@@ -584,12 +598,12 @@ def create_app(config=None):
         u = preciso()
         s = io.StringIO()
         w = csv.writer(s, delimiter=";")
-        w.writerow(["dia", "tipo", "deitou", "acordou", "meta_ciclos", "ciclos_dormidos", "cor", "carinha_1_a_5", "para_dormir", "tela_na_ultima_hora", "preenchida_depois", "acordou_no_meio", "sonho"])
+        w.writerow(["dia", "tipo", "deitou", "acordou", "meta_ciclos", "ciclos_dormidos", "cor", "carinha_1_a_5", "para_dormir", "tela_na_ultima_hora", "preenchida_depois", "acordou_no_meio", "sonho", "habitos"])
         sn = {None: "", True: "sim", False: "nao"}
         tod = sorted([("noite", n) for n in linhas(u["id"], "noite")] + [("cochilo", n) for n in linhas(u["id"], "cochilo")], key=lambda x: x[1]["bed"])
         for tipo, n in tod:
             f = [local(n[k]).strftime("%Y-%m-%d %H:%M") for k in ("bed", "wake")]
-            w.writerow([n["day"], tipo, *f] + ([n["goal"], sono.dormidos(n)[0], sono.cor(n), n["face"], n["speed"] or "", sn[n["screen"]], sn[n["late"]], " ".join(local(p).strftime("%H:%M") for p in n["pausas"]), re.sub(r"^(?=[=+@-])", "'", n["dream"])] if tipo == "noite" else [""] * 6 + [sn[n["late"]], "", ""]))
+            w.writerow([n["day"], tipo, *f] + ([n["goal"], sono.dormidos(n)[0], sono.cor(n), n["face"], n["speed"] or "", sn[n["screen"]], sn[n["late"]], " ".join(local(p).strftime("%H:%M") for p in n["pausas"]), re.sub(r"^(?=[=+@-])", "'", n["dream"]), "" if n["habits"] is None else ", ".join(n["habits"]) or "nenhum"] if tipo == "noite" else [""] * 6 + [sn[n["late"]], "", "", ""]))
         return app.response_class("\ufeff" + s.getvalue(), mimetype="text/csv", headers={"Content-Disposition": "attachment; filename=sleeptarium-noites.csv"})
 
     # ---------------- lembretes ----------------

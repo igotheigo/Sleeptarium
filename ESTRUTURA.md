@@ -11,6 +11,7 @@
 - `estado.js` - o que foi registrado e a fila sem internet
 - `sono.js` - a mesma conta de `sono.py` no aparelho, horas e frases
 - `dormir.js` - aba Dormir, tela de quem está deitado, folhas de acordar, noite esquecida e cochilo
+- `habitos.js` - "Como foi o dia?": a linha, o painel e a marca guardada no aparelho até deitar
 - `lembretes.js` - permissão e inscrição do aparelho nos avisos
 - `jarros.js` - aba Jarros: o atual, os completos, e o compêndio (40 plantas e 3 raridades)
 - `resumo.js` - resumo do mês, imagem do terrário e diário de sonhos

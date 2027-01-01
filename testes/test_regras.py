@@ -1,6 +1,7 @@
 """Regras do sono, e a mesma conta no aparelho (sono.js) e no servidor (sono.py). Uso: python testes/test_regras.py  (precisa de node)"""
 import json
 import random
+import re
 import subprocess
 import sys
 from datetime import date, timedelta
@@ -22,9 +23,9 @@ def ver(nome, cond, extra=""):
         print("FALHA:", nome, extra)
 
 
-def noite(dia="2027-01-02", bed=0, goal=5, desvio=0, face=4, speed="rapido", screen=False, cycle=90, lat=15, hora=1380, wake=None, pausas=()):
+def noite(dia="2027-01-02", bed=0, goal=5, desvio=0, face=4, speed="rapido", screen=False, cycle=90, lat=15, hora=1380, wake=None, pausas=(), habits=None):
     b = (date.fromisoformat(dia) - date(1970, 1, 1)).days * 1440 - 1440 + hora + bed
-    return dict(bed=b, lat=lat, cycle=cycle, goal=goal, wake=b + lat + goal * cycle + desvio if wake is None else b + wake, face=face, speed=speed, screen=screen, late=False, day=dia, bed_local=(hora + bed) % 1440, pausas=[b + p for p in pausas])
+    return dict(bed=b, lat=lat, cycle=cycle, goal=goal, wake=b + lat + goal * cycle + desvio if wake is None else b + wake, face=face, speed=speed, screen=screen, habits=habits, late=False, day=dia, bed_local=(hora + bed) % 1440, pausas=[b + p for p in pausas])
 
 
 def dias(ini, n):
@@ -99,6 +100,22 @@ p = ids(R.padroes([noite(x, screen=i % 2 == 0, face=3 + (i % 4 > 1)) for i, x in
 ver("tela sem diferenca: diz que nao mudou", p["tela"]["tipo"] == "neutro", p)
 p = ids(R.padroes([noite(x, screen=i < 3, face=1 if i < 3 else 5) for i, x in enumerate(D)]))
 ver("tres noites nao bastam para acusar a tela", "tela" not in p)
+# os outros habitos
+hab = lambda h, com, sem, n=D, **x: ids(R.padroes([noite(d, screen=None, habits=[h] if i % 2 else [], face=(com if i % 2 else sem) + (i % 4 > 1), **x) for i, d in enumerate(n)]))  # noqa: E731
+ver("cada habito que atrapalha aparece com as medias", all(hab(h, 2, 4)[h]["tipo"] == ("atencao" if h == "estresse" else "evitar") and "2,5" in hab(h, 2, 4)[h]["texto"] and "4,5" in hab(h, 2, 4)[h]["texto"] for h in R.HABITOS), hab("cafe", 2, 4))
+ver("so o treino pode virar 'continue assim'", [h for h in R.HABITOS if h in hab(h, 4, 2)] == ["treino"] and hab("treino", 4, 2)["treino"]["tipo"] == "manter")
+ver("alcool e estresse nunca aparecem como sem efeito", [h for h in R.HABITOS if h not in hab(h, 3, 3)] == ["alcool", "estresse"])
+ver("quem nao informou fica fora da conta", not {"cafe", "tela"} & set(ids(R.padroes([noite(d, screen=None, habits=["cafe", "tela"] if i % 2 else None, face=2 if i % 2 else 5) for i, d in enumerate(D)]))))
+ver("noite de antes da 1.8 so fala da tela", R.teve(noite(screen=True), "tela") is True and R.teve(noite(screen=False), "tela") is False and R.teve(noite(screen=True), "cafe") is None and R.teve(noite(screen=None, habits=[]), "cafe") is False)
+ver("cinco noites com o habito nao bastam", "cafe" not in ids(R.padroes([noite(d, habits=["cafe"] if i < 5 else [], face=1 if i < 5 else 5) for i, d in enumerate(D)])))
+p = ids(R.padroes([noite(d, screen=None, habits=["cafe"] if i % 2 else [], speed="demorei" if i % 2 else "rapido") for i, d in enumerate(D)]))
+ver("habito que atrasa o sono", p["cafe-sono"]["texto"] == "Você demorou a dormir em 14 de 14 noites assim, e em 0 de 14 das outras." and p["cafe-sono"]["titulo"] == "Com café ou energético, o sono demora", p.get("cafe-sono"))
+sorte_, toa = random.Random(5), 0
+for _ in range(400):
+    l = [noite(d, habits=[h for h in R.HABITOS if sorte_.random() < 0.35], face=max(1, min(5, round(sorte_.gauss(3.6, 0.9)))), speed=sorte_.choice(["rapido", "rapido", "demorei"])) for d in dias("2026-09-01", 40)]
+    toa += any(x["tipo"] != "neutro" and x["id"].split("-")[0] in R.HABITOS for x in R.padroes(l))
+ver("habitos sem efeito nenhum: acusa a toa menos de 1 pessoa em 10", toa / 400 < 0.1, toa / 400)
+ver("os ids dos habitos sao os mesmos no app e no servidor", re.findall(r"\['(\w+)', '[^']+', '[^']+'\]", (RAIZ / "servidor/static/js/habitos.js").read_text()) == list(R.HABITOS))
 p = ids(R.padroes([noite(x, bed=(0 if i % 2 else 150), face=4 if i % 2 else 2 + (i % 4 == 0)) for i, x in enumerate(D)]))
 ver("hora: deitar tarde atrapalha; hora muda muito", p["hora"]["tipo"] == "evitar" and p["regular"]["tipo"] == "atencao" and "23:00 e 1:30" in p["regular"]["texto"], p)
 p = ids(R.padroes([noite(x) for x in D]))

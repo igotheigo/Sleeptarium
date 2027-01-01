@@ -10,6 +10,7 @@ Assistente de sono para servidor próprio. Você escolhe de 1 a 5 ciclos, toca e
 - **Sequência:** noites verdes seguidas de 4 ou 5 ciclos.
 - **Terrário:** são 40 plantas, 33 brasileiras e 7 inventadas. Cada noite boa sorteia uma, no máximo 3 iguais por jarro. O jarro tem uma paisagem própria; com 28, fica guardado e começa outro. Com 7, 14 e 30 noites seguidas chega uma raridade, que fica para sempre.
 - **Jarros:** todos os seus jarros e o compêndio, que se completa conforme as plantas nascem.
+- **Como foi o dia?** Tela, café, comida pesada, álcool, treino e estresse, marcados num painel. Com noites suficientes, o app mostra o que atrapalha o seu sono.
 - **Resumo do mês:** média de sono, melhor noite, o que mais atrapalhou e uma imagem do terrário para guardar.
 - **Diário de sonhos:** anotação opcional ao acordar, que só a pessoa vê no app.
 - **Padrões:** tela antes de deitar, hora de deitar, regularidade, fim de ciclo. Só mostra o que tem noites suficientes e diferença clara. Sugere outro tamanho de ciclo se o seu parecer diferente.
