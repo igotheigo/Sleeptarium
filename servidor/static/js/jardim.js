@@ -1,6 +1,6 @@
-/* O terrario: um garrafao fechado. Cada noite boa (verde com 4 ou 5 ciclos) planta uma muda que nunca some.
-   Os vaga-lumes sao a sequencia: um por noite seguida. Quebrou, eles vao embora e as plantas perdem o vico; nada morre. */
-import { boa, principais } from './sono.js';
+/* O terrario: um garrafao fechado. Noite boa (verde com 4 ou 5 ciclos) planta uma muda; noite vermelha leva embora a ultima que nasceu.
+   Amarela, verde de 1 a 3 ciclos e dia sem registro nao dao nem tiram. Os vaga-lumes sao a sequencia: um por noite seguida. */
+import { boa, cor, principais } from './sono.js';
 const LUGARES = [195, 140, 250, 168, 222, 112, 278, 181, 209, 126, 264, 154, 236, 96, 294, 188, 146, 244, 120, 270, 202, 174, 228, 104, 286, 160, 216, 134];
 export const MAX_PLANTAS = LUGARES.length;
 const VAGA = [[150, 150], [236, 128], [196, 102], [272, 178], [112, 186], [214, 172], [172, 196], [250, 214], [134, 226]];
@@ -30,9 +30,12 @@ const ESPECIES = {
 const ORDEM = ['samambaia', 'flor', 'larga', 'cogumelo', 'coracao', 'capim', 'suculenta'];
 const ALTO = { samambaia: 1, flor: 0.95, larga: 0.72, cogumelo: 0.5, coracao: 0.9, capim: 0.8, suculenta: 0.55 };
 
-export function plantas(noites) {              // as mudas, da mais velha para a mais nova; passou do limite, as noites novas fazem as antigas crescer
-  const b = [...principais(noites).values()].filter(boa).map((n) => n.day).sort();
-  return b.slice(0, MAX_PLANTAS).map((dia, i) => ({ dia, i, idade: b.length - 1 - i }));
+export function plantas(noites) {              // as mudas de pe, da mais velha para a mais nova. idade = noites boas desde que nasceu (cresce com elas)
+  const de = [];
+  for (const n of [...principais(noites).values()].sort((a, b) => (a.day < b.day ? -1 : 1))) {
+    if (boa(n)) { for (const p of de) p.idade++; if (de.length < MAX_PLANTAS) de.push({ dia: n.day, i: de.length, idade: 0 }); } else if (cor(n) === 'vermelho') de.pop();
+  }
+  return de;
 }
 function muda({ dia, i, idade }) {
   const r = sorte(dia + i), x = LUGARES[i] + (r() - 0.5) * 7, y = chao(x), esp = ORDEM[i % ORDEM.length], cabe = Math.min(150, y - teto(x));
@@ -46,8 +49,9 @@ const musgo = (() => { let s = ''; for (const [x, l] of [[86, 20], [118, 26], [1
 /* vico: 1 = cheio; menos que isso, plantas mais palidas e curvadas */
 let conta = 0;
 export const vicoDe = (seq) => (!seq.total ? 1 : seq.atual >= 3 ? 1 : [0.4, 0.7, 0.85][seq.atual]);
-export function terrario(noites, seq, { etiqueta = true } = {}) {
-  const ps = plantas(noites).map(muda).sort((a, b) => a.y - b.y), v = vicoDe(seq), vl = VAGA.slice(0, Math.min(seq.atual, VAGA.length));
+/* indo: muda que acabou de ser perdida, ainda desenhada para a pessoa ver ela ir embora */
+export function terrario(noites, seq, { etiqueta = true, indo = null } = {}) {
+  const ps = [...plantas(noites), ...(indo ? [indo] : [])].map(muda).sort((a, b) => a.y - b.y), v = vicoDe(seq), vl = VAGA.slice(0, Math.min(seq.atual, VAGA.length));
   const id = 't' + ++conta, txt = seq.atual === 1 ? 'noite boa' : 'noites seguidas';
   return `<svg class="terrario" viewBox="0 0 390 356" role="img" aria-label="Terrário com ${ps.length} ${ps.length === 1 ? 'planta' : 'plantas'} e ${seq.atual} ${txt}" style="--vico:${v}">
   <defs><clipPath id="${id}d"><path d="${VIDRO}"/></clipPath><radialGradient id="${id}l"><stop offset="0" stop-color="var(--lume)" stop-opacity=".75"/><stop offset="1" stop-color="var(--lume)" stop-opacity="0"/></radialGradient></defs>

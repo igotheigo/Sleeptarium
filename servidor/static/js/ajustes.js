@@ -27,7 +27,7 @@ export function telaEntrar(raiz, primeira, pronto) {
 const COMO = () => `<div class="pilha como"><p>O app soma ao horário em que você deitou o tempo para pegar no sono e os ciclos que você escolheu. A margem é de ${MARGEM} minutos para mais ou para menos.</p>
   <ul class="legenda"><li><span class="amostra verde">${selo('verde')}</span><span><b>Verde</b> Acordou no fim do ciclo escolhido.</span></li><li><span class="amostra amarelo">${selo('amarelo')}</span><span><b>Amarelo</b> Acordou no fim do ciclo vizinho: um a menos ou um a mais.</span></li><li><span class="amostra vermelho">${selo('vermelho')}</span><span><b>Vermelho</b> Acordou no meio de um ciclo, ou a dois ciclos ou mais da meta.</span></li></ul>
   <p>Exemplo: deitou às 23:00 com meta de 5 ciclos. Verde das 6:15 às 7:15. Amarelo das 4:45 às 5:45 ou das 7:45 às 8:45. O resto é vermelho.</p>
-  <p>Noites verdes de 4 ou 5 ciclos plantam uma muda e contam na sequência. 1:30 é a média do ciclo; o seu pode ser diferente, e o app avisa se notar.</p><p class="dica">O Sleeptarium não é um aparelho médico e não diagnostica nada.</p></div>`;
+  <p>Noite verde de 4 ou 5 ciclos planta uma muda e conta na sequência. Noite vermelha leva embora a última muda. Amarela, verde de 1 a 3 ciclos e dia sem registro não dão nem tiram plantas, mas quebram a sequência.</p><p>1:30 é a média do ciclo; o seu pode ser diferente, e o app avisa se notar.</p><p class="dica">O Sleeptarium não é um aparelho médico e não diagnostica nada.</p></div>`;
 
 export function telaAjustes(raiz) {
   const u = S.user, p = prefs(), c = S.sono.ciclo;

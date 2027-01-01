@@ -141,5 +141,22 @@ pl = [[q["atual"], q["recorde"], q["total"], q["falta"]] for q in (R.sequencia(a
 ver("4000 noites: aparelho e servidor dao a mesma cor", jc == pc, next(((a, b, c) for a, b, c in zip(casos, jc, pc) if b != c), ""))
 ver("300 historicos: a mesma sequencia", jl == pl, next(((a, b) for a, b in zip(jl, pl) if a != b), ""))
 ver("horas em volta da meia-noite", jh == ["23:00", "2027-01-01", "0:30", "2027-01-03", "2027-01-02", 330, "Ontem", "1 h", "1 h 35", "5 min"], jh)
+# ---- plantas: +1 na noite boa, -1 na vermelha, o resto nao mexe
+LETRA = {"b": dict(), "q": dict(goal=4), "v": dict(desvio=-45), "a": dict(desvio=-90), "t": dict(goal=3), "r": dict(goal=5, desvio=-270)}
+
+
+def historia(txt):
+    """Uma letra por dia: b boa, q boa de 4, v vermelha, a amarela, t verde de 3, r vermelha longe da meta, . sem registro."""
+    return [noite(x, **LETRA[c]) for x, c in zip(dias("2026-10-01", len(txt)), txt) if c != "."]
+
+
+H_ = {"": 0, "b": 1, "bbb": 3, "bbbv": 2, "bbbvv": 1, "bbbvvv": 0, "bbbvvvvvvb": 1, "v": 0, "bbaab": 3, "bb..b": 3, "bbtt": 2, "bqbr": 2, "bvbvbv": 0, "b" * 28: 28, "b" * 40: 28, "b" * 40 + "vvv": 25, "b" * 40 + "v" * 28: 0, "b" * 10 + "v" * 10: 0}
+js = "import { plantas } from '%s/servidor/static/js/jardim.js'; import fs from 'fs'; console.log(JSON.stringify(JSON.parse(fs.readFileSync(0, 'utf8')).map((n) => plantas(n))));" % RAIZ
+o = subprocess.run(["node", "--input-type=module", "-e", js], input=json.dumps([historia(t) for t in H_] + [historia("bbbvb")[::-1]]), capture_output=True, text=True)
+pl = json.loads(o.stdout) if not o.returncode else print(o.stderr) or []
+for (t, k), r_ in zip(H_.items(), pl):
+    ver("plantas em '%s'" % t, len(r_) == k and [x["i"] for x in r_] == list(range(k)), len(r_))
+ver("some a mais nova, e a proxima nasce no lugar dela; a ordem da lista nao importa", [x["dia"][-2:] for x in pl[-1]] == ["01", "02", "05"] and [x["idade"] for x in pl[-1]] == [3, 2, 0], pl[-1])
+ver("as tres listas de exemplo tem as cores que dizem ter", [R.cor(x) for x in historia("bqvatr")] == ["verde", "verde", "vermelho", "amarelo", "verde", "vermelho"], [R.cor(x) for x in historia("bqvatr")])
 print("%d OK / %d FALHA" % (OK, FALHA))
 sys.exit(1 if FALHA else 0)

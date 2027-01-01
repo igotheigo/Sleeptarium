@@ -1,6 +1,6 @@
 # Sleeptarium
 
-Assistente de sono para servidor próprio. Você escolhe de 1 a 5 ciclos, toca em **Deitei** e, de manhã, em **Acordei agora** com uma carinha de como acordou. Cada noite boa planta uma muda no seu terrário.
+Assistente de sono para servidor próprio. Você escolhe de 1 a 5 ciclos, toca em **Deitei** e, de manhã, em **Acordei agora** com uma carinha de como acordou. Cada noite boa planta uma muda no seu terrário, e cada noite vermelha leva uma embora.
 
 - **Ciclos:** 1:30 cada, mais o tempo para pegar no sono. O app mostra a hora de acordar e o fim de cada ciclo.
 - **Calendário:** verde se acordou no fim do ciclo escolhido (30 min para mais ou para menos), amarelo no fim do ciclo vizinho, vermelho no resto.

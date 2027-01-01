@@ -14,3 +14,12 @@ Pedido do Igor: assistente de sono em ciclos, com carinhas, calendário colorido
 **NÃO verificado em aparelho real:** Moto G56 (instalar pelo Chrome, seletor de hora, vibração), Hermit, a VM de verdade e o `docker build` (aqui não há Docker; o serviço rodou com o mesmo gunicorn do container, e o instalador foi testado com comandos de mentira: 43 cenários e 30 estragos de propósito, todos pegos).
 
 **Ideias para depois:** "que horas deitar para acordar às 6:30", cartão no Homer, aviso de hora de dormir, outros hábitos (café, comida).
+
+## 01/01/2027 - versão 1.1: plantas também se perdem
+Pedido do Igor: as plantas devem sumir uma por uma, na mesma frequência em que são ganhas (antes, nunca sumiam).
+
+**Regra:** como um semáforo. Noite boa (verde com 4 ou 5 ciclos) planta uma; noite vermelha leva embora a última que nasceu; amarela, verde de 1 a 3 ciclos e dia sem registro não dão nem tiram. O amarelo e o dia sem registro neutros foram escolha minha; ele ainda não comentou. Cabem 28; cheio, noite boa não acumula crédito. O total de noites boas e o recorde, no calendário, não diminuem.
+
+Tudo é calculado a partir das noites guardadas (`plantas()` em `jardim.js`): mudar a regra não exige mexer no banco e vale para o histórico inteiro.
+
+**Achado:** com o garrafão cheio, o app dizia que nasceu uma muda sem ter nascido. Corrigido.
