@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # Sleeptarium - instalacao na VM. Roda dentro do bloco colavel (bash <<'INSTALAR').
-REV=ea3335a66d0ab64b066445c6d49b1b05f4bc44fa
+REV=ec6567ae7fccc2671642acdda08fdd4d60344684
 REPO=igotheigo/Sleeptarium
 IP=${SL_IP:-100.80.17.50}
 BASE=${SL_BASE:-/root/sleeptarium}
@@ -53,27 +53,28 @@ cat > "$TMP/manifest" <<'MANIFESTO'
 49d4dae2a6233d2ff918876941793c2253d889a89c2d0b66fc8bb8f05c17f35a  requirements.txt
 6ea0a73c85dd5392bf22529fbbba4c63a14fe80419dab1cdcf809e58007f5fc1  sono.py
 9b8f85e4491c8633cb1d3ceaaed5af6a235e0a6804a8e62db3e72404cb8cce2e  static/css/base.css
-847d67ab8612259a1e2f96775e9f4ba8417a737682900acbc79aa490feb47102  static/css/telas.css
+d0c45b9541f0947614deea6dd5388dcc71c0ce9c305e455c1a8bbac5c00835b7  static/css/telas.css
 cf237adc28443909f5d438e570504b71a00dbe7b21c8954c337cbd4c941b132b  static/icones/apple-180.png
 fe660b113dea84f652ca4a7a941913a58f3376aca6ebc24346a19d6e04e2ccfc  static/icones/icone-192.png
 fc54ee68b326439242fdb50d805bfe8eee23212e73f69f1627f0b274fa55c1dc  static/icones/icone-512.png
 9974231e552b00b42608c05199490f2fd830acbd4ada34ade6906eb6460bc4ea  static/icones/icone-mascara-512.png
 d28851c402584e30c803ae7ad3619a2ce6f2d3ebea6f91bdb1cdc1a31bf0bd8f  static/icones/icone.svg
 0ad9286d67b1e3be95d3ee5cc16687a53f08b758fffec6953c53921ea71d26bc  static/icones/selo-96.png
-73ae81eecb3fb85d911e7bc3a58a73c10d1a9b2a80d54cc4fbc54717324b64a3  static/index.html
-af30c517c1fa373952ad17f780ff0cdbf111f58b9c1c12d6564121cba8b1eba8  static/js/ajustes.js
-a7afdf14f77d083a1ce2b80bfaa924ac9e61478624b998d50b276b17bc318683  static/js/app.js
+969ee9b7effbd35cbd6e0cceeab8331acc9572729c40fcca854dc9f88d85ba24  static/index.html
+5fee4c1d3ec14baf0089c9631529b766190892a6a3895e2e2a3587d9302bcd74  static/js/ajustes.js
+3c11b4d9f7d4b456b6eba9c255153db4d0eff974313147e8e169db2981310461  static/js/app.js
 8fcf611c772dab9b31454f77020ebb85dafdc23f886731d65cfb3b53250406b5  static/js/calendario.js
 4012cb0fbff273ef7b753df3cc906380396b34a97964e304af13e40dd16fbf80  static/js/caras.js
-e9b901ba9bb10174074e1d69d65e54336dd038cac2e30e9330c0c6b54aaa636a  static/js/dormir.js
+ff1875cebf1c3a21e59d1a3f53e85326ddbeb532d1cccd2324fb5feab456a56d  static/js/dormir.js
 787956b4a20b0df20e2c1441c411d71a246889ed7f454b483a0e458fe39136aa  static/js/estado.js
-7272600c815d1bee254038ae6c037bcf432163f85202b0aca9b7cbd49c5d36a9  static/js/jardim.js
+723d02696c15b75d7ba98b3750a7d32092d043d0906677fe13ad9212b21a5cb9  static/js/estante.js
+127c46d075515ca0cfc0942818f22eb0a71b8233a22f819d5461f20e70aff0c1  static/js/jardim.js
 d744204216288b035da1d3e3d333f868be90a822d8467e439111011a7dd62605  static/js/lembretes.js
-cb716737da446a6ec8405684361d35da37a3f48f8fe0904c379fa6063c4810cd  static/js/nucleo.js
+f6b6d979fe7b90f7dbdd4b1092b35b8877b48c4fc46109b18e18996748682ff6  static/js/nucleo.js
 7855f343988238ab984336b6340ed996a48836489e52eb0ee2f1201765f89f97  static/js/padroes.js
 3a81e3e3900ec8e4a2f21084698414b59216faa395b4e7a6e8ac5bc5cdbc8a28  static/js/sono.js
 e50a6cfc46d3fb8bdb98b9766e09ae43de771f355af3c6f96dd757180f12fb6f  static/manifest.webmanifest
-b1425277215598014c0869bb7e4979f1a0b4fc7444dbe0ee578942b608904197  static/sw.js
+48b708b41f34fd1cb35155ee877eb3c8f28da0d9376e17f9e9d8b91991afec42  static/sw.js
 MANIFESTO
 if (cd "$TMP/src" && sha256sum --quiet -c "$TMP/manifest" > "$TMP/chk" 2>&1); then :; else
   echo "ERRO: arquivos baixados nao conferem:"; head -5 "$TMP/chk"; echo "Nada foi alterado."; exit 1; fi
