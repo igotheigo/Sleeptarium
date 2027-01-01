@@ -102,3 +102,13 @@ Pedido do Igor: registrar mais hábitos, sem ocupar espaço no menu. Ele aprovou
 - **Padrões:** um achado por hábito, na nota ao acordar e na demora para dormir. Com seis comparações ao mesmo tempo, o rigor antigo acusaria algum hábito à toa em cerca de 40% das pessoas (simulado com 21 e 40 noites). Com o novo, de 4 a 7%. O preço: um efeito de 1 ponto na nota aparece em 60% dos casos com 40 noites, e em 95% com 90.
 
 **NÃO verificado:** uso no Moto.
+
+## 01/01/2027 - versão 1.9: base nova do jarro
+Pedido do Igor: refazer a terra, as pedras e a grama do terrário, mais bonitas, sem quebrar as plantas prontas.
+
+- **`solo.js`**: gramado de musgo com volume, manchas de sol e tufos de capim; beirada caindo sobre a terra; terra com torrões, pedrinhas e raízes; faixa de areia; pedras do fundo encaixadas sem se encostar; três pedras de enfeite com musgo em cima, longe do caracol e do sapinho.
+- A linha do chão (`chao()` em `arranjo.js`) não mudou, então nenhuma planta saiu do lugar. Um teste trava os valores dela.
+- A base é igual em todos os jarros, inclusive nos completos, e é montada uma vez só. Redesenhar a aba Dormir foi de 91 para 100 ms num aparelho seis vezes mais lento que o do teste.
+- O gramado perde o viço junto com as plantas, como antes.
+
+**NÃO verificado:** fluidez no Moto.

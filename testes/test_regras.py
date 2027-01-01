@@ -188,7 +188,7 @@ ver("ficam depois de quebrar, com o dia da primeira vez", e_[HS[5]][1] == ["2026
 
 # ---- plantas: regra do sorteio (arranjo.js)
 js = r"""
-import { nascer, paisagem, chao, teto, LONGE } from 'RAIZ/servidor/static/js/arranjo.js'; import { ESPECIES, desenhar } from 'RAIZ/servidor/static/js/plantas.js'; import { deQuem, jardins, terrario } from 'RAIZ/servidor/static/js/jardim.js'; import fs from 'fs';
+import { nascer, paisagem, chao, teto, LONGE } from 'RAIZ/servidor/static/js/arranjo.js'; import { ESPECIES, desenhar } from 'RAIZ/servidor/static/js/plantas.js'; import { deQuem, jardins, terrario } from 'RAIZ/servidor/static/js/jardim.js'; import { FRENTE, SOLO, VERDE } from 'RAIZ/servidor/static/js/solo.js'; import fs from 'fs';
 const o = { grupos: {}, ids: new Set(ESPECIES.map((e) => e.id)).size, inventadas: ESPECIES.filter((e) => e.inventada).length, frases: ESPECIES.every((e) => e.nome && e.sobre.endsWith('.')), sujo: 0, iguais: 0, tres: 0, seguidas: 0, lado: 0, perto: 999, paisagem: 0, vidro: 0, corte: 0, peso: 0, colados: 0, n: 0 };
 for (const e of ESPECIES) { o.grupos[e.grupo] = (o.grupos[e.grupo] || 0) + 1; if (/NaN|undefined|Infinity/.test(desenhar(e.id, () => 0.5, 100, ['#111111', '#222222', '#333333'], (c) => c))) o.sujo++; }
 const t0 = performance.now(), conta = {}, desenhos = new Set(), baixa = (l) => l.g === 'baixa' || l.g === 'rasteira';
@@ -209,6 +209,7 @@ deQuem(7); const q = { atual: 3, total: 1 }, A = terrario(um, q), B = terrario(d
 deQuem(8); o.outraPessoa = lim(terrario(um, q)) !== lim(A); deQuem(7); const J = jardins(perde); o.fica = [J.mudas.length, [...J.vistas.values()].flat().length, J.nasceu.size];
 o.renasce = 0; for (let d = 1; d <= 300; d++) { deQuem(d); const a = [...jardins(volta).nasceu.values()]; if (a[3] === a[2] || a[3] === a[1]) o.renasce++; }      // bbb, vermelha, boa: nem a que morreu, nem a que ficou do lado
 const t1 = performance.now(); deQuem(99); jardins(ano); o.ano = performance.now() - t1;
+const base = SOLO + VERDE + FRENTE; o.solo = [/NaN|undefined|Infinity/.test(base), base.length, base.split('<path').length - 1]; o.chao = [60, 104, 195, 288, 330].map((x) => Math.round(chao(x) * 10) / 10);
 console.log(JSON.stringify(o));
 """.replace("RAIZ", str(RAIZ))
 r_ = subprocess.run(["node", "--input-type=module", "-e", js], input=json.dumps([historia(t) for t in ("b" * 20, "b" * 21, "bbbvv", "bbbvb", "b" * 365)]), capture_output=True, text=True)
@@ -224,6 +225,8 @@ ver("equilibrio: nenhum lado com mais de 72% do verde", j_["peso"] < 0.72, j_["p
 ver("raro ter duas do mesmo grupo no mesmo ponto", j_["colados"] < 1.5, j_["colados"])
 ver("rapido: um jarro, e um ano inteiro de noites", j_["ms"] < 20 and j_["ano"] < 150, (j_["ms"], j_["ano"]))
 ver("mesmo historico, mesmo jarro; planta nova nao mexe nas outras; outra pessoa, outro jarro", j_["igual"] and j_["parado"] and j_["outraPessoa"], j_)
+ver("base do jarro: sem numero quebrado e leve", not j_["solo"][0] and j_["solo"][1] < 70000 and j_["solo"][2] < 90, j_["solo"])
+ver("linha do chao: se mudar, todas as plantas saem do lugar", j_["chao"] == [267.5, 259.2, 252.3, 263.9, 271.9], j_["chao"])
 ver("compendio guarda quem ja foi embora", j_["fica"] == [1, 3, 3], j_["fica"])
 
 # ---- acordar no meio da noite: deitou 23:00 (0), dorme 23:15, meta 5 (ideal 6:45 = 465)

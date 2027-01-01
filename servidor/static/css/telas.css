@@ -14,7 +14,7 @@
 .terrario{display:block;width:100%;height:100%;overflow:visible}
 .t-ar{fill:var(--ar);stroke:var(--contorno);stroke-width:1.5}.t-sombra{fill:var(--chao-sombra)}.t-brilho{fill:var(--brilho)}.t-brilho.fraco{opacity:.6}.t-fio{stroke:var(--brilho);stroke-width:3;fill:none;stroke-linecap:round}.t-boca{fill:var(--brilho);stroke:var(--contorno);stroke-width:1.2}
 .t-papel{fill:#f4ead5}.t-furo{fill:#8a6d4a}.t-barbante{stroke:var(--barbante);stroke-width:1.6;fill:none}.t-num{font-size:28px;font-weight:740;letter-spacing:-.03em;fill:#2b2118;text-anchor:middle}.t-leg{font-size:10px;font-weight:620;fill:#6a5642;text-anchor:middle}
-.t-musgo{fill:#5b8a4c}.t-luz{fill:var(--luz)}.t-plantas,.t-musgo{filter:saturate(calc(.4 + .6*var(--vico))) brightness(calc(.78 + .22*var(--vico)));transition:filter .8s}
+.frente{pointer-events:none}.t-luz{fill:var(--luz)}.t-plantas,.t-musgo{filter:saturate(calc(.4 + .6*var(--vico))) brightness(calc(.78 + .22*var(--vico)));transition:filter .8s}
 .muda{cursor:pointer}.cara{display:block;width:100%;height:auto}
 /* aba dormir */
 .casa{max-width:27rem;margin:auto;padding:0 1.1rem;position:relative}.engrenagem{position:absolute;right:.9rem;top:.8rem;z-index:2}

@@ -3,6 +3,7 @@
 import { boa, cor, principais, somaDias } from './sono.js';
 import { MAX_PLANTAS, chao, nascer, sorte } from './arranjo.js';
 import { desenhar, lente, n1 as f } from './plantas.js';
+import { FRENTE, SOLO, VERDE } from './solo.js';
 export { MAX_PLANTAS };
 /* de quem e o jardim: entra na semente, para cada pessoa ter jarros diferentes. estado.js avisa quando alguem entra */
 let dono = 0;
@@ -36,8 +37,6 @@ function muda({ dia, l, idade }) {
   return { y, html: `<g class="muda" data-dia="${dia}" transform="translate(${f(l.x)} ${f(y)})"><g class="cresce"><g transform="rotate(${f(l.deita)}) scale(${l.vira} 1)">${desenhar(l.id, sorte(`${dono}:${l.n}`), h, V[l.tom].map((c) => mistura(c, q)), (c) => mistura(c, q * 0.7))}</g></g></g>` };
 }
 const VIDRO = 'M163 40V64C163 86 149 94 128 106 79 134 52 170 52 218 52 288 92 334 146 338H244C298 334 338 288 338 218 338 170 311 134 262 106 241 94 227 86 227 64V40z';
-const seixos = (() => { const r = sorte('seixos'); let s = ''; for (let i = 0; i < 46; i++) s += `<ellipse cx="${f(78 + r() * 234)}" cy="${f(318 + r() * 17)}" rx="${f(6 + r() * 6)}" ry="${f(4 + r() * 3)}" fill="${['#9a9182', '#b5ab99', '#7f786c', '#c9bfab'][Math.floor(r() * 4)]}"/>`; return s; })();
-const musgo = (() => { let s = ''; for (const [x, l] of [[86, 20], [118, 26], [160, 18], [206, 24], [250, 20], [286, 26], [316, 16]]) s += `<ellipse cx="${x}" cy="${f(chao(x) + 8)}" rx="${l}" ry="9"/>`; return s; })();
 
 /* ---------------- raridades: chegam na primeira vez que a sequencia alcanca a meta, e ficam para sempre no jarro atual */
 const FICHAS = [
@@ -72,8 +71,7 @@ export function terrario(noites, seq, { etiqueta = true, indo = null, cheio = nu
   <ellipse cx="195" cy="341" rx="132" ry="9" class="t-sombra"/>
   <path d="${VIDRO}" class="t-ar"/>
   <g clip-path="url(#${id}d)">
-    <path d="M40 ${f(chao(50) + 4)}${[90, 130, 170, 210, 250, 290, 345].map((x) => `L${x} ${f(chao(x) + 4)}`).join('')}V345H40z" fill="#5a4030"/><path d="M40 296Q130 286 200 295T350 290V345H40z" fill="#3d2c23"/><path d="M40 313Q120 306 200 312T350 309V345H40z" fill="#2c2420"/>${seixos}
-    <g class="t-musgo">${musgo}</g><g class="t-plantas">${ps.map((p) => p.html).join('')}</g>
+    ${SOLO}<g class="t-musgo">${VERDE}</g><g class="t-plantas">${ps.map((p) => p.html).join('')}<g class="frente">${FRENTE}</g></g>
     ${ps.length ? '' : '<g class="t-semente"><ellipse cx="195" cy="262" rx="9" ry="6.500" fill="#b98b5c"/><path d="M195 258C194 250 198 246 203 246" stroke="#7cb069" stroke-width="2.400" stroke-linecap="round" fill="none"/></g>'}
     ${rs.map((x) => bicho(x, id + 'l')).join('')}
     <g class="t-vaga">${vl.map(([x, y], i) => `<g style="--i:${i}"><circle cx="${x}" cy="${y}" r="15" fill="url(#${id}l)"/><circle cx="${x}" cy="${y}" r="2.600" class="t-luz"/></g>`).join('')}</g>
