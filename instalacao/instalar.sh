@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # Sleeptarium - instalacao na VM. Roda dentro do bloco colavel (bash <<'INSTALAR').
-REV=0000000000
+REV=f04c6039f703e83a7282b286e3e71c9fb948f477
 REPO=igotheigo/Sleeptarium
 IP=${SL_IP:-100.80.17.50}
 BASE=${SL_BASE:-/root/sleeptarium}
@@ -47,6 +47,30 @@ if curl -fsSL --max-time 180 -o "$TMP/src.tgz" "https://codeload.github.com/$REP
 mkdir -p "$TMP/src"
 tar -xzf "$TMP/src.tgz" -C "$TMP/src" --strip-components=2 --wildcards '*/servidor/*' 2>/dev/null
 cat > "$TMP/manifest" <<'MANIFESTO'
+ba7a1ad8d09a66a469a1e2725bc28d5d0a9d9eccc2d0b4eeaf5080430bde0658  Dockerfile
+91a2e6cc17ae27e793d3512177da33785d5f872a72b8efdb4a7017ff86a82e11  app.py
+ed1ea0dbc618f7bf809e3962d1e4a89fc41960a993aea7c5476d9f3bc560ad65  requirements.txt
+5e793903e4ed420c6b36d723f43faa7b492bdf4a0fbdf43f698889c7c2337a35  sono.py
+455ed84ae442ddc96f6424c1a1e7442eab7c80a921c873ae677d5fe0549b2f6d  static/css/base.css
+738b1cc261edadb81296bd48a00e96dc7711c15cc5dd0513e06f78cc229e41cf  static/css/telas.css
+cf237adc28443909f5d438e570504b71a00dbe7b21c8954c337cbd4c941b132b  static/icones/apple-180.png
+fe660b113dea84f652ca4a7a941913a58f3376aca6ebc24346a19d6e04e2ccfc  static/icones/icone-192.png
+fc54ee68b326439242fdb50d805bfe8eee23212e73f69f1627f0b274fa55c1dc  static/icones/icone-512.png
+9974231e552b00b42608c05199490f2fd830acbd4ada34ade6906eb6460bc4ea  static/icones/icone-mascara-512.png
+d28851c402584e30c803ae7ad3619a2ce6f2d3ebea6f91bdb1cdc1a31bf0bd8f  static/icones/icone.svg
+73ae81eecb3fb85d911e7bc3a58a73c10d1a9b2a80d54cc4fbc54717324b64a3  static/index.html
+7a38d0b7b45b09bf568c24f51e0c8f93cabd42e25847fd6b39afa704cba319d4  static/js/ajustes.js
+20bc281e1180a173bf1024a7629048b8c5823498ebdb5a01b0f230c42bc589e5  static/js/app.js
+4ace8f11a34f0ff6b979c533e398578598d51f23b843cfe43f059d79105fad7b  static/js/calendario.js
+4012cb0fbff273ef7b753df3cc906380396b34a97964e304af13e40dd16fbf80  static/js/caras.js
+45fb5eaa9e418e56d9d26aef10b11434ad18afcc4480ed604ec66b5f584d517c  static/js/dormir.js
+22432bbe8fc353aed77bed3c92f015a90d65b668af73dd42c2f8f5bdec8f08be  static/js/estado.js
+0e018707a9d56b1cb95f618ec187e84c47773bb7bec17a4cbdeabda97e355c72  static/js/jardim.js
+cb716737da446a6ec8405684361d35da37a3f48f8fe0904c379fa6063c4810cd  static/js/nucleo.js
+a1758aa4b7ae3c2c8c8284230a1ce4bccaa6b7e03d831a264dd5ff4d5392f091  static/js/padroes.js
+9f6dc31dfbb1df5920e71e825ec69bba7f35f54a91c13a90e97adcebb9757b5f  static/js/sono.js
+e50a6cfc46d3fb8bdb98b9766e09ae43de771f355af3c6f96dd757180f12fb6f  static/manifest.webmanifest
+4dd11fe4acb78ea3d49311d4f0c1469edcef1d09ce6dae6b41cd92667bc94694  static/sw.js
 MANIFESTO
 if (cd "$TMP/src" && sha256sum --quiet -c "$TMP/manifest" > "$TMP/chk" 2>&1); then :; else
   echo "ERRO: arquivos baixados nao conferem:"; head -5 "$TMP/chk"; echo "Nada foi alterado."; exit 1; fi
@@ -139,7 +163,8 @@ if [ "$HOK" = 1 ]; then
   fi
 else
   echo "ATENCAO: o servico subiu em http://$IP:$PORT, mas o https nao: $MOTIVO."
-  echo "Sem https da para usar pelo navegador, mas nao para instalar como app nem abrir sem internet. Confira em login.tailscale.com, em DNS, se 'HTTPS Certificates' esta ligado e cole este bloco de novo."
+  echo "Sem https da para usar pelo navegador, mas nao para instalar como app nem abrir sem internet."
+  echo "Confira em login.tailscale.com, em DNS, se 'HTTPS Certificates' esta ligado e cole este bloco de novo."
 fi
 echo
 echo "Para desfazer:"
