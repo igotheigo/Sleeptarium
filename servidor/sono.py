@@ -2,7 +2,8 @@
 
 Aqui nao ha banco nem rede: so contas, para dar para testar. Todos os horarios sao MINUTOS desde 1970 (inteiros).
 Uma noite e um dicionario: bed, wake, goal, cycle, lat, face, speed ('rapido'|'demorei'|None), screen (bool|None),
-late (preenchida depois), day ('AAAA-MM-DD' em que a pessoa acordou) e bed_local (minuto do dia em que deitou, 0 a 1439).
+late (preenchida depois), day ('AAAA-MM-DD' em que a pessoa acordou), bed_local (minuto do dia em que deitou, 0 a 1439) e
+pausas (horas em que acordou no meio da noite e voltou a dormir).
 A mesma conta da cor existe em static/js/sono.js (o app precisa dela sem internet); testes/test_regras.py compara as duas.
 """
 import math
@@ -17,9 +18,21 @@ META_BOA = 4                      # a sequencia so conta metas de 4 ou 5 ciclos
 DIAS_ESQUECIDA = 7                # ate quantos dias atras da para preencher uma noite sem registro
 
 
+def trechos(n):
+    """[(quando o sono comecou, ciclos ja feitos ate ali)]: um trecho, mais um para cada vez que acordou no meio e voltou a dormir.
+    O trecho interrompido vale pelos ciclos inteiros mais proximos, mas sempre sobra pelo menos um para a meta."""
+    r = [(n["bed"] + n["lat"], 0)]
+    for p in n.get("pausas") or ():
+        ini, feitos = r[-1]
+        mais = max(0, math.floor((p - ini) / n["cycle"] + 0.5))
+        r.append((p + n["lat"], max(feitos, min(n["goal"] - 1, feitos + mais))))
+    return r
+
+
 def fim(n, ciclos):
-    """Hora em que termina o ciclo numero `ciclos`, pelo horario mostrado na hora de deitar."""
-    return n["bed"] + n["lat"] + ciclos * n["cycle"]
+    """Hora em que termina o ciclo numero `ciclos`, pelo ultimo horario mostrado a pessoa."""
+    ini, feitos = next(t for t in reversed(trechos(n)) if t[1] < ciclos)
+    return ini + (ciclos - feitos) * n["cycle"]
 
 
 def cor(n):
@@ -35,7 +48,8 @@ def cor(n):
 
 def dormidos(n):
     """(ciclos completos mais proximos, acordou fora do fim de ciclo?)"""
-    c = max(0, math.floor((n["wake"] - n["bed"] - n["lat"]) / n["cycle"] + 0.5))
+    ini, feitos = trechos(n)[-1]
+    c = feitos + max(0, math.floor((n["wake"] - ini) / n["cycle"] + 0.5))
     return c, c < 1 or abs(n["wake"] - fim(n, c)) > MARGEM
 
 
@@ -49,7 +63,10 @@ def latencia(n):
 
 
 def sono_min(n):
-    return max(0, n["wake"] - n["bed"] - latencia(n))
+    """Minutos de sono. Cada volta a dormir desconta o tempo previsto para pegar no sono."""
+    ps = list(n.get("pausas") or ())
+    total = max(0, (ps + [n["wake"]])[0] - n["bed"] - latencia(n))
+    return total + sum(max(0, b - a - n["lat"]) for a, b in zip(ps, ps[1:] + [n["wake"]]))
 
 
 def principais(noites):
@@ -112,7 +129,7 @@ def _encaixe(noites, c):
 
 def sugerir_ciclo(noites, atual):
     """Outro tamanho de ciclo que explica melhor como a pessoa acorda, ou None. Exigente de proposito (30 noites, folga clara)."""
-    b = [n for n in noites if n["face"] and sono_min(n) >= 60][-90:]
+    b = [n for n in noites if n["face"] and not n.get("pausas") and sono_min(n) >= 60][-90:]    # interrompida nao mostra o tamanho do ciclo
     if len(b) < 30:
         return None
     notas = {c: _encaixe(b, c) for c in range(CICLO_MIN, CICLO_MAX + 1, 5)}
@@ -180,6 +197,11 @@ def padroes(todas, cochilos=()):
     d = _difere(dentro, fora)
     if d is not None and d > 0:
         por("ciclo", "manter", "Acordar no fim do ciclo", "No fim do ciclo sua nota média é %s; no meio dele, %s." % (_n(_media(dentro)), _n(_media(fora))), len(noites))
+    # noites interrompidas
+    inteira, partida = [n["face"] for n in noites if not n.get("pausas")], [n["face"] for n in noites if n.get("pausas")]
+    d = _difere(inteira, partida)
+    if d is not None and d > 0:
+        por("partida", "atencao", "Noites interrompidas", "Quando acorda no meio da noite, sua nota média é %s; nas outras, %s." % (_n(_media(partida)), _n(_media(inteira))), len(noites))
     # quantidade
     muito, pouco = [n["face"] for n in noites if dormidos(n)[0] >= 4], [n["face"] for n in noites if dormidos(n)[0] < 4]
     d = _difere(muito, pouco)

@@ -4,6 +4,7 @@ import { doAparelho, drenar, receber } from './estado.js';
 import { telaDormir, telaSono } from './dormir.js';
 import { telaCalendario } from './calendario.js';
 import { telaPadroes } from './padroes.js';
+import { conferir } from './lembretes.js';
 import { telaAjustes, telaContas, telaEntrar } from './ajustes.js';
 
 const t = (id) => document.getElementById(id);
@@ -38,7 +39,7 @@ async function inicio() {
   const guardado = S.sono || doAparelho(); if (guardado) { t('carregando')?.remove(); rota(false); }       // abre na hora com o que o celular ja tem
   try {
     const r = await api('GET', '/api/state'); t('carregando')?.remove();
-    if (r.user) { comPendentes(r.user); const novo = atual === ''; receber(r); if (novo) rota(); } else { S.user = null; entrada(r.setup_needed); }
+    if (r.user) { comPendentes(r.user); const novo = atual === ''; receber(r); if (novo) { rota(); conferir(); } } else { S.user = null; entrada(r.setup_needed); }
   } catch (e) {
     if (guardado) drenar(); else if (t('carregando')) { const v = el('<div class="vazio"><h2>Sem conexão</h2><p></p><button type="button" class="bt">Tentar de novo</button></div>'); $('p', v).textContent = e.message; $('button', v).onclick = () => location.reload(); t('carregando').replaceChildren(v); } else if (S.user) aviso(e.message);
   } finally { buscando = false; }

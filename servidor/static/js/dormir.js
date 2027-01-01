@@ -1,7 +1,8 @@
-/* Aba Dormir: terrario, escolha dos ciclos e "Deitei"; tela escura de quem esta deitado; folhas de acordar, de noite esquecida e de cochilo. */
-import { $, Mola, S, api, aviso, el, esc, folha, ic, novoId, reduz, vibra } from './nucleo.js';
-import { COR_TXT, DIAS_ESQUECIDA, META_BOA, agoraMin, boa, cicloTxt, cor, diaCurto, diaDe, diaTxt, duracao, explica, fim, hora, horaAntes, horaApos, horaCampo, horaNoDia, MARGEM, principais, somaDias, sonoMin } from './sono.js';
+/* Aba Dormir: terrario, escolha dos ciclos e "Deitei"; tela escura de quem esta deitado; folhas de acordar, de que horas deitar, de noite esquecida e de cochilo. */
+import { $, Mola, S, api, aviso, el, esc, folha, guardarPrefs, ic, novoId, reduz, vibra } from './nucleo.js';
+import { COR_TXT, DIAS_ESQUECIDA, META_BOA, agoraMin, boa, cicloTxt, cor, deitarPara, diaCurto, diaDe, diaTxt, duracao, explica, fim, hora, horaAntes, horaApos, horaCampo, horaNoDia, MARGEM, principais, somaDias, sonoMin, trechos } from './sono.js';
 import { atualizar, deitar, pendentes, registrar } from './estado.js';
+import { ligar as ligarAvisos } from './lembretes.js';
 import { NOMES, cara } from './caras.js';
 import { MAX_PLANTAS, plantas, terrario } from './jardim.js';
 import { folhaDia } from './calendario.js';
@@ -40,12 +41,12 @@ export function telaDormir(raiz) {
     <div class="previsao" aria-live="polite"></div>
     <label class="chave tela-uso"><span>Usei muito a tela na última hora</span><input type="checkbox" role="switch" ${tela ? 'checked' : ''}></label>
     <button type="button" class="bt forte deitei">Deitei</button>
-    <div class="extras"><button type="button" class="cochilo">Cochilo</button><button type="button" class="esqueci">Esqueci de registrar</button></div></section></div></div>`;
+    <div class="extras"><button type="button" class="que-horas">Que horas deitar</button><button type="button" class="cochilo">Cochilo</button><button type="button" class="esqueci">Esqueci de registrar</button></div></section></div></div>`;
   prever(raiz);
   liga($('.ciclos', raiz), false, (v) => { meta = +v; prever(raiz); });
   $('.tela-uso input', raiz).onchange = (e) => { tela = e.target.checked; };
   $('.deitei', raiz).onclick = () => { vibra(12); const t = tela; tela = false; deitar('noite', meta, t); };
-  $('.cochilo', raiz).onclick = folhaCochilo; $('.esqueci', raiz).onclick = () => folhaEsquecida();
+  $('.cochilo', raiz).onclick = folhaCochilo; $('.esqueci', raiz).onclick = () => folhaEsquecida(); $('.que-horas', raiz).onclick = folhaQueHoras;
   const b = $('.recado button', raiz); if (b) b.onclick = () => (tipo === 'falta' ? folhaEsquecida(s.seq.falta) : tipo === 'ciclo' ? (location.hash = '#/padroes') : folhaDia(s.hoje));
   $('.vidraria', raiz).onclick = (e) => { const m = e.target.closest('.muda'); if (m) folhaDia(m.dataset.dia); };
   if (nova) brotar(raiz); if (perdida) sumir(raiz);
@@ -75,17 +76,19 @@ export function telaSono(raiz) {
   if (!a) { if (!raiz.hidden) abre.ir(0, { resposta: 0.45 }).then(() => { if (!S.sono?.aberto) raiz.replaceChildren(); }); return false; }
   const noite = a.kind === 'noite', n = a;
   const pinta = () => {
-    const t = agoraMin(), ha = t - a.bed, velho = ha > 16 * 60, f = noite && fim(n, n.goal);
-    const fins = noite ? Array.from({ length: n.goal }, (_, i) => i + 1).map((c) => { const q = fim(n, c); return `<li class="${c === n.goal ? 'meta' : ''} ${t > q + MARGEM ? 'foi' : ''}"><i></i><b>${hora(q)}</b><span>${c}º</span></li>`; }).join('') : '';
+    const t = agoraMin(), ha = t - a.bed, velho = ha > 16 * 60, f = noite && fim(n, n.goal), ps = a.pausas || [], volta = noite && !velho && t < f - MARGEM, faltam = noite ? n.goal - trechos(n).at(-1)[1] : 0;
+    const fins = noite ? Array.from({ length: n.goal }, (_, i) => i + 1).map((c) => { const q = fim(n, c); return `<li class="${c === n.goal ? 'meta' : ''} ${c <= n.goal - faltam || t > q + MARGEM ? 'foi' : ''}"><i></i><b>${hora(q)}</b><span>${c}º</span></li>`; }).join('') : '';
     const h = `<div class="quarto"><div class="longe">${terrario(S.sono.noites, S.sono.seq, { etiqueta: false })}</div>
       <p class="desde">${noite ? 'Deitou' : 'Cochilo desde as'} ${noite ? (diaDe(a.bed) === S.sono.hoje ? 'às' : diaCurto(diaDe(a.bed), S.sono.hoje).toLowerCase() + ' às') : ''} ${hora(a.bed)}</p>
-      ${velho ? `<h1>Que horas você acordou?</h1><p class="faixa">Faz mais de 16 horas que você deitou. Escolha o horário certo.</p>` : noite ? `<h1><span>Acorde às</span>${hora(f)}</h1><p class="faixa"><i class="pinta verde"></i>Verde das ${hora(f - MARGEM)} às ${hora(f + MARGEM)}</p><p class="rotulo" id="r-fins">Fim de cada ciclo</p><ol class="fins" aria-labelledby="r-fins">${fins}</ol>` : `<h1><span>Cochilando há</span>${duracao(Math.max(0, ha))}</h1><p class="faixa">Não pinta o calendário nem mexe na sequência.</p>`}
-      <div class="botoes-sono">${velho ? '' : `<button type="button" class="bt forte agora" ${ha < 1 ? 'disabled' : ''}>Acordei agora</button>`}<button type="button" class="bt ${velho ? 'forte' : 'leve'} escolher" ${ha < 2 ? 'disabled' : ''}>Escolher horário</button><button type="button" class="desisto">${velho ? 'Descartar este registro' : noite ? 'Ainda não vou dormir' : 'Cancelar o cochilo'}</button></div></div>`;
+      ${velho ? `<h1>Que horas você acordou?</h1><p class="faixa">Faz mais de 16 horas que você deitou. Escolha o horário certo.</p>` : noite ? `<h1><span>Acorde às</span>${hora(f)}</h1><p class="faixa"><i class="pinta verde"></i>Verde das ${hora(f - MARGEM)} às ${hora(f + MARGEM)}</p><p class="rotulo" id="r-fins">${ps.length ? `Recontado às ${hora(ps.at(-1))}. ${faltam === 1 ? 'Falta 1 ciclo' : `Faltam ${faltam} ciclos`}.` : 'Fim de cada ciclo'}</p><ol class="fins" aria-labelledby="r-fins">${fins}</ol>` : `<h1><span>Cochilando há</span>${duracao(Math.max(0, ha))}</h1><p class="faixa">Não pinta o calendário nem mexe na sequência.</p>`}
+      <div class="botoes-sono">${velho ? '' : `<button type="button" class="bt forte agora" ${ha < 1 ? 'disabled' : ''}>Acordei agora</button>`}${volta ? `<button type="button" class="bt leve volta" ${t <= Math.max(a.bed + a.lat, ps.at(-1) || 0) ? 'disabled' : ''}>Acordei, mas vou voltar a dormir</button>` : ''}<button type="button" class="bt ${velho ? 'forte' : 'leve'} escolher" ${ha < 2 ? 'disabled' : ''}>Escolher horário</button><button type="button" class="desisto">${velho ? 'Descartar este registro' : noite ? 'Ainda não vou dormir' : 'Cancelar o cochilo'}</button></div></div>`;
     if (raiz.dataset.h === h) return; raiz.dataset.h = h; raiz.innerHTML = h;
     const ag = $('.agora', raiz);
     if (ag) ag.onclick = () => (noite ? folhaAcordar(false) : fimCochilo(agoraMin()));
     $('.escolher', raiz).onclick = () => folhaAcordar(true);
-    $('.desisto', raiz).onclick = () => { const c = { id: novoId(), tipo: a.kind, em: a.bed, meta: a.goal || undefined, tela: !!a.screen, lat: a.lat, ciclo: a.cycle }; registrar('desistir', { id: a.id }); aviso('Registro descartado.', 'Desfazer', () => registrar('deitar', c)); };
+    const vo = $('.volta', raiz);
+    if (vo) vo.onclick = () => { const em = agoraMin(); vibra(12); registrar('pausa', { id: a.id, em }); aviso('Ciclos recontados.', 'Desfazer', () => registrar('pausa', { id: a.id, em, tira: true })); };
+    $('.desisto', raiz).onclick = () => { const c = { id: novoId(), tipo: a.kind, em: a.bed, meta: a.goal || undefined, tela: !!a.screen, lat: a.lat, ciclo: a.cycle }; registrar('desistir', { id: a.id }); aviso('Registro descartado.', 'Desfazer', () => { registrar('deitar', c); for (const em of ps) registrar('pausa', { id: c.id, em }); }); };
   };
   raiz.dataset.h = ''; pinta(); batida = setInterval(() => { if (!document.hidden) pinta(); }, 5000);
   if (raiz.hidden || abre.alvo === 0) { raiz.hidden = false; abre.ir(1, { resposta: 0.5 }); }
@@ -148,6 +151,36 @@ export function folhaEsquecida(dia) {
     e.preventDefault(); const [a, b] = conta(), er = $('.erro', c), bt = $('.bt.forte', c); er.textContent = ''; bt.disabled = true;
     try { const antes = retrato(); atualizar(await api('POST', '/api/esquecida', { id, tipo: 'noite', deitou: a, acordou: b, meta: alvo, cara: face, velocidade: vel, tela: $('.chave input', c).checked, lat: S.sono.lat, ciclo: S.sono.ciclo })); vibra(12); resultado(f, c, S.sono.noites.find((n) => n.id === id), antes); }
     catch (x) { er.textContent = x.message; bt.disabled = false; }
+  };
+}
+
+/* ---------------- que horas deitar: a conta ao contrario. So mostra horarios; nunca manda ninguem para a cama sem sono */
+function folhaQueHoras() {
+  let salvo = null; try { salvo = localStorage.getItem('sl-levantar'); } catch { /* sem memoria no navegador */ }
+  const ult = S.sono.noites.at(-1), c = el(`<div class="pilha">${campoHora('Preciso acordar às', 'h-levantar', salvo || (ult ? horaCampo(ult.wake) : '06:30'))}<p class="dica resumo"></p>
+    <div class="tabela" role="radiogroup" aria-label="Que horas deitar"></div><p class="erro"></p><button type="button" class="bt forte usar"></button><button type="button" class="bt leve lembrar"></button><p class="dica centro">A hora já conta ${S.sono.lat} min para pegar no sono. Se o sono não vier, espere ele chegar.</p></div>`);
+  const f = folha({ titulo: 'Que horas deitar', corpo: c }), tab = $('.tabela', c); let op = [], n = 0;
+  const marca = () => {
+    const o = op.find((x) => x.n === n);
+    for (const b of tab.children) b.setAttribute('aria-checked', String(+b.dataset.v === n));
+    $('.usar', c).hidden = $('.lembrar', c).hidden = !o; if (!o) return;
+    $('.usar', c).textContent = `Escolher ${nc(n)}`; $('.lembrar', c).textContent = `Lembrar todo dia às ${hora(o.bed - 30)}`;
+  };
+  const conta = () => {
+    const v = $('input', c).value; if (!v) return;
+    try { localStorage.setItem('sl-levantar', v); } catch { /* so conveniencia */ }
+    const t = agoraMin(), w = horaApos(t, v); op = deitarPara(w, S.sono.lat, S.sono.ciclo).reverse();
+    $('.resumo', c).textContent = `${diaDe(w) === S.sono.hoje ? 'Hoje' : 'Amanhã'} às ${hora(w)}, daqui a ${duracao(w - t)}.`;
+    tab.innerHTML = op.map((o) => `<button type="button" role="radio" data-v="${o.n}" ${o.bed < t ? 'disabled' : ''}>${cara(o.n)}<span><b>${nc(o.n)}</b><small>${o.bed < t ? 'já passou' : `${duracao(o.n * S.sono.ciclo)} de sono`}</small></span><strong>${hora(o.bed)}</strong></button>`).join('');
+    op = op.filter((o) => o.bed >= t); n = op.some((o) => o.n === meta) ? meta : op.length ? op[0].n : 0;
+    $('.erro', c).textContent = op.length ? '' : 'Não dá mais tempo de completar um ciclo até lá.'; marca();
+  };
+  c.addEventListener('input', conta); conta();
+  tab.onclick = (e) => { const b = e.target.closest('button:not(:disabled)'); if (b) { n = +b.dataset.v; marca(); } };
+  $('.usar', c).onclick = () => { meta = n; f.fechar(); telaDormir($('#dormir')); };
+  $('.lembrar', c).onclick = async (e) => {
+    const h = horaCampo(op.find((x) => x.n === n).bed - 30), b = e.currentTarget, er = $('.erro', c); b.disabled = true; er.textContent = '';
+    try { await ligarAvisos(); guardarPrefs({ bed_reminder: true, bed_time: h }); f.fechar(); aviso(`Lembrete todo dia às ${hora(horaNoDia(S.sono.hoje, h))}. Para mudar, abra os ajustes.`); } catch (x) { er.textContent = x.message; } finally { b.disabled = false; }
   };
 }
 

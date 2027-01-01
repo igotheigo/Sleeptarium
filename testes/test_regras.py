@@ -22,9 +22,9 @@ def ver(nome, cond, extra=""):
         print("FALHA:", nome, extra)
 
 
-def noite(dia="2027-01-02", bed=0, goal=5, desvio=0, face=4, speed="rapido", screen=False, cycle=90, lat=15, hora=1380, wake=None):
+def noite(dia="2027-01-02", bed=0, goal=5, desvio=0, face=4, speed="rapido", screen=False, cycle=90, lat=15, hora=1380, wake=None, pausas=()):
     b = (date.fromisoformat(dia) - date(1970, 1, 1)).days * 1440 - 1440 + hora + bed
-    return dict(bed=b, lat=lat, cycle=cycle, goal=goal, wake=b + lat + goal * cycle + desvio if wake is None else b + wake, face=face, speed=speed, screen=screen, late=False, day=dia, bed_local=(hora + bed) % 1440)
+    return dict(bed=b, lat=lat, cycle=cycle, goal=goal, wake=b + lat + goal * cycle + desvio if wake is None else b + wake, face=face, speed=speed, screen=screen, late=False, day=dia, bed_local=(hora + bed) % 1440, pausas=[b + p for p in pausas])
 
 
 def dias(ini, n):
@@ -122,7 +122,8 @@ ver("sem noites, sem padroes", R.padroes([]) == [] and R.padroes([noite()]) == [
 casos, r = [], random.Random(3)
 for _ in range(4000):
     g = r.randint(1, 5)
-    casos.append(noite(r.choice(D), bed=r.randint(-200, 200), goal=g, cycle=r.choice([80, 85, 90, 95, 100, 110]), lat=r.choice([10, 15, 20, 30, 35]), wake=r.randint(1, 900), speed=r.choice(["rapido", "demorei", None])))
+    w = r.randint(1, 900)
+    casos.append(noite(r.choice(D), bed=r.randint(-200, 200), goal=g, cycle=r.choice([80, 85, 90, 95, 100, 110]), lat=r.choice([10, 15, 20, 30, 35]), wake=w, speed=r.choice(["rapido", "demorei", None]), pausas=sorted(r.sample(range(1, w + 1), min(w, r.choice([0, 0, 1, 2, 4]))))))
 listas = []
 for _ in range(300):
     ds = [x for x in dias("2026-12-20", 20) if r.random() < 0.8]
@@ -158,5 +159,43 @@ for (t, k), r_ in zip(H_.items(), pl):
     ver("plantas em '%s'" % t, len(r_) == k and [x["i"] for x in r_] == list(range(k)), len(r_))
 ver("some a mais nova, e a proxima nasce no lugar dela; a ordem da lista nao importa", [x["dia"][-2:] for x in pl[-1]] == ["01", "02", "05"] and [x["idade"] for x in pl[-1]] == [3, 2, 0], pl[-1])
 ver("as tres listas de exemplo tem as cores que dizem ter", [R.cor(x) for x in historia("bqvatr")] == ["verde", "verde", "vermelho", "amarelo", "verde", "vermelho"], [R.cor(x) for x in historia("bqvatr")])
+# ---- acordar no meio da noite: deitou 23:00 (0), dorme 23:15, meta 5 (ideal 6:45 = 465)
+q = lambda ps, w=465, **k: noite(wake=w, pausas=ps, **k)  # noqa: E731
+b0 = q([])["bed"]
+ideal = lambda ps, g=5, c=None: R.fim(q(ps, goal=g), c or g) - b0  # noqa: E731
+ver("sem pausa nada muda", ideal([]) == 465 and [ideal([], c=c) for c in (1, 2, 3, 4)] == [105, 195, 285, 375])
+ver("3:20, com 2,7 ciclos: contam 3, faltam 2, novo ideal 6:35", ideal([260]) == 260 + 15 + 180, ideal([260]))
+ver("os ciclos ja feitos guardam a hora em que terminaram", [ideal([260], c=c) for c in (1, 2, 3, 4)] == [105, 195, 285, 365])
+ver("ainda acordado e tocou de novo: so empurra", ideal([260, 290]) == 290 + 15 + 180)
+ver("logo depois de deitar: recomeca inteiro", ideal([20]) == 35 + 450 and ideal([5]) == 20 + 450)
+ver("perto do fim ainda falta um", ideal([430]) == 430 + 15 + 90 and ideal([900]) == 900 + 105)
+ver("o novo ideal fica a menos de 45 min do sono pedido (60 no ultimo ciclo)", all(abs((p - 15) + (ideal([p]) - p - 15) - 450) <= (45 if p <= 420 else 60) for p in range(15, 434)))
+ver("amarelo no ciclo vizinho, antes (4o: 5:05) e depois (6o: 8:05)", all((R.cor(q([260], w)) == "amarelo") == (335 <= w <= 395 or 515 <= w <= 575) for w in range(261, 800)))
+ver("cor recontada: verde 6:05-7:05", all((R.cor(q([260], w)) == "verde") == (425 <= w <= 485) for w in range(261, 800)))
+ver("ciclos dormidos", R.dormidos(q([260], 455)) == (5, False) and R.dormidos(q([260], 410))[1] is True and R.dormidos(q([260], 262))[0] == 3)
+ver("sono sem o tempo acordado: 245 + 180", R.sono_min(q([260], 455)) == 245 + 180 and R.sono_min(q([260, 290], 485)) == 245 + 15 + 180)
+ver("interrompidas nao ajustam o ciclo", R.sugerir_ciclo([dict(x, pausas=[x["bed"] + 100]) for x in gente(80, 105, 1.5)], 90) is None)
+p = ids(R.padroes([noite(x, pausas=[200] if i % 2 else [], face=2 + (i % 4 == 1) if i % 2 else 4) for i, x in enumerate(D)]))
+ver("padrao de noites interrompidas", p["partida"]["tipo"] == "atencao" and "2,5" in p["partida"]["texto"], p.get("partida"))
+js = "import { deitarPara } from '%s/servidor/static/js/sono.js'; console.log(JSON.stringify(deitarPara(1000, 15, 90).map((x) => x.bed)));" % RAIZ
+ver("que horas deitar e o contrario de acorde as", json.loads(subprocess.run(["node", "--input-type=module", "-e", js], capture_output=True, text=True).stdout) == [1000 - 15 - 90 * k for k in range(1, 6)])
+
+# ---- quando lembrar
+import avisos as V  # noqa: E402
+from datetime import datetime  # noqa: E402
+L = lambda t: datetime.fromisoformat("2027-01-10 " + t)  # noqa: E731
+pr = {"bed_reminder": True, "bed_time": "22:30", "wake_reminder": True}
+ver("hora de deitar: na janela de 20 min, uma chave por dia", [V.devidos(pr, 0, L(t), None, set()) for t in ("22:29", "22:30", "22:49", "22:50")] == [[], [("deitar", "deitar:2027-01-10")], [("deitar", "deitar:2027-01-10")], []])
+ver("perto da meia-noite a chave continua a do dia", V.devidos({"bed_reminder": True, "bed_time": "23:55"}, 0, L("00:10"), None, set()) == [("deitar", "deitar:2027-01-09")])
+ab = dict(noite(), id="x", kind="noite")
+f_ = R.fim(ab, 5)
+ver("quem ja deitou nao recebe o de deitar", V.devidos(pr, f_ - 400, L("22:31"), ab, set()) == [])
+ver("esqueci de marcar: 1 h depois da meta, por ate 6 h", [bool(V.devidos(pr, f_ + k, L("08:00"), ab, set())) for k in (0, 59, 60, 419, 420)] == [False, False, True, True, False])
+ver("recontou, o aviso espera o horario novo", V.devidos(pr, f_ + 60, L("08:00"), dict(ab, pausas=[ab["bed"] + 430]), set()) == [])
+ver("cochilo aberto nao incomoda", V.devidos(pr, f_ + 90, L("15:00"), dict(ab, kind="cochilo", goal=1), set()) == [])
+ver("meio-dia sem noite: uma vez; com noite, ou sem nunca ter usado, nada", V.devidos(pr, 0, L("12:05"), None, {"2027-01-09"}) == [("falta", "falta:2027-01-10")] and not V.devidos(pr, 0, L("12:05"), None, {"2027-01-10"}) and not V.devidos(pr, 0, L("12:05"), None, set()) and not V.devidos(pr, 0, L("12:20"), None, {"2027-01-09"}))
+ver("desligado, nada", not V.devidos({"bed_time": "22:30"}, 0, L("22:31"), None, {"2027-01-09"}))
+ver("so enderecos de aviso de navegador", all(V.endereco_ok(u) for u in ("https://fcm.googleapis.com/fcm/send/abc", "https://updates.push.services.mozilla.com/wpush/v2/x", "https://web.push.apple.com/x")) and not any(V.endereco_ok(u) for u in ("http://fcm.googleapis.com/x", "https://100.80.17.50/x", "https://fcm.googleapis.com.mau.com/x", "https://fcm.googleapis.com@10.0.0.1/", "https://fcm.googleapis.com:8443/x", "https://maufcm.googleapis.com/", "", None, 3)))
+ver("nenhum aviso leva horario ou dado de sono", not any(c.isdigit() for t in V.TEXTO.values() for c in t["title"] + t["body"]))
 print("%d OK / %d FALHA" % (OK, FALHA))
 sys.exit(1 if FALHA else 0)

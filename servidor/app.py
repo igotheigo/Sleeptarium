@@ -24,6 +24,7 @@ from flask import Flask, abort, g, jsonify, request, send_from_directory, sessio
 from werkzeug.exceptions import HTTPException
 from werkzeug.security import check_password_hash, generate_password_hash
 
+import avisos
 import sono
 
 HERE = Path(__file__).resolve().parent
@@ -32,6 +33,7 @@ ID_RE = re.compile(r"^[0-9a-f]{20}$")
 TEMAS = ("terrario", "branco", "preto")
 MAX_SONO = 16 * 60                # minutos: acima disso e esquecimento, nao sono
 ATRASO_FILA = 8 * 24 * 60         # quanto um registro feito sem internet pode demorar para chegar
+MAX_PAUSAS = 20                   # vezes que da para acordar no meio de uma noite
 NOVA_PERGUNTA = 30                # noites novas antes de sugerir outro ciclo depois de um "nao"
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users(
@@ -47,14 +49,20 @@ CREATE TABLE IF NOT EXISTS sleeps(
   goal INTEGER NOT NULL DEFAULT 0, cycle INTEGER NOT NULL DEFAULT 90, lat INTEGER NOT NULL DEFAULT 15,
   screen INTEGER, face INTEGER, speed TEXT, late INTEGER NOT NULL DEFAULT 0,
   day TEXT, bed_local INTEGER NOT NULL, tz TEXT NOT NULL, created_at REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS push(               -- aparelhos que aceitaram lembretes
+  endpoint TEXT PRIMARY KEY, user_id INTEGER NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL, created_at REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS sent(               -- lembretes ja mandados
+  user_id INTEGER NOT NULL, chave TEXT NOT NULL, at REAL NOT NULL, PRIMARY KEY(user_id, chave));
 CREATE INDEX IF NOT EXISTS sleeps_dono ON sleeps(user_id, bed);
 CREATE UNIQUE INDEX IF NOT EXISTS um_aberto ON sleeps(user_id) WHERE open=1;
 """
+# colunas que nasceram depois da versao 1: quem ja tem banco ganha na primeira vez que a versao nova sobe
+NOVAS = (("sleeps", "pausas", "TEXT NOT NULL DEFAULT '[]'"), ("users", "tz", "TEXT NOT NULL DEFAULT ''"))
 
 
 def create_app(config=None):
     app = Flask(__name__, static_folder=None)
-    app.config.update(DATA=os.environ.get("SL_DATA", "/data"), TZ=os.environ.get("SL_TZ", "America/Fortaleza"), AGORA=time.time)
+    app.config.update(DATA=os.environ.get("SL_DATA", "/data"), TZ=os.environ.get("SL_TZ", "America/Fortaleza"), AGORA=time.time, ENVIAR=avisos.enviar, TAREFAS=os.environ.get("SL_TAREFAS", "0") == "1")
     app.config.update(config or {})
     data = Path(app.config["DATA"])
     data.mkdir(parents=True, exist_ok=True)
@@ -87,9 +95,13 @@ def create_app(config=None):
 
     c0 = abrir()
     c0.executescript(SCHEMA)
+    for tabela, coluna, tipo in NOVAS:
+        if coluna not in [x["name"] for x in c0.execute("PRAGMA table_info(%s)" % tabela)]:
+            c0.execute("ALTER TABLE %s ADD COLUMN %s %s" % (tabela, coluna, tipo))
     c0.execute("PRAGMA journal_mode=WAL")
     c0.commit()
     c0.close()
+    privada, publica = avisos.chaves(data)
 
     # ---------------- comum ----------------
     @app.errorhandler(HTTPException)
@@ -209,6 +221,9 @@ def create_app(config=None):
 
     def tudo():
         u = preciso()
+        if fuso()[0] != u["tz"] and request.headers.get("X-TZ"):        # os lembretes seguem o fuso do ultimo aparelho usado
+            db().execute("UPDATE users SET tz=? WHERE id=?", (fuso()[0], u["id"]))
+            db().commit()
         return {"user": publico(u), "sono": dados(u)}
 
     @app.get("/healthz")
@@ -276,9 +291,13 @@ def create_app(config=None):
             if j["theme"] not in TEMAS:
                 abort(400, "Tema inválido.")
             p["theme"] = j["theme"]
-        for k in ("reduce_motion", "reduce_transparency"):
+        for k in ("reduce_motion", "reduce_transparency", "bed_reminder", "wake_reminder"):
             if k in j:
                 p[k] = bool(j[k])
+        if "bed_time" in j:
+            if not isinstance(j["bed_time"], str) or not avisos.HORA_RE.match(j["bed_time"]):
+                abort(400, "Horário inválido.")
+            p["bed_time"] = j["bed_time"]
         db().execute("UPDATE users SET prefs=? WHERE id=?", (json.dumps(p), u["id"]))
         db().commit()
         return jsonify(p)
@@ -327,7 +346,8 @@ def create_app(config=None):
             abort(400, "Você não pode apagar a sua própria conta.")
         if corpo().get("confirm") != u["username"]:
             abort(400, "Digite o nome do usuário para confirmar.")
-        db().execute("DELETE FROM sleeps WHERE user_id=?", (uid,))
+        for t in ("sleeps", "push", "sent"):
+            db().execute("DELETE FROM %s WHERE user_id=?" % t, (uid,))
         db().execute("DELETE FROM users WHERE id=?", (uid,))
         db().commit()
         return jsonify({"ok": True})
@@ -339,6 +359,7 @@ def create_app(config=None):
             n = {k: x[k] for k in ("id", "bed", "wake", "goal", "cycle", "lat", "face", "speed", "day", "bed_local")}
             n["screen"] = None if x["screen"] is None else bool(x["screen"])
             n["late"] = bool(x["late"])
+            n["pausas"] = json.loads(x["pausas"])
             r.append(n)
         return r
 
@@ -355,7 +376,7 @@ def create_app(config=None):
             n["cor"] = sono.cor(n)
             n["ciclos"], n["fora"] = sono.dormidos(n)
         return {"hoje": hoje, "noites": noites, "cochilos": [{k: c[k] for k in ("id", "bed", "wake", "day")} for c in cochilos],
-                "aberto": None if a is None else dict({k: a[k] for k in ("id", "kind", "bed", "goal", "cycle", "lat")}, screen=a["screen"] == 1),
+                "aberto": None if a is None else dict({k: a[k] for k in ("id", "kind", "bed", "goal", "cycle", "lat")}, screen=a["screen"] == 1, pausas=json.loads(a["pausas"])),
                 "seq": sono.sequencia(noites, hoje), "ciclo": u["cycle"], "lat": sono.prever_latencia(noites), "sugestao": sug,
                 "padroes": sono.padroes(noites, cochilos), "margem": sono.MARGEM}
 
@@ -443,7 +464,33 @@ def create_app(config=None):
             if x["open"]:                                        # ja fechada: nao muda nada, so devolve o que esta guardado
                 cara, vel = respostas(j, x["kind"])
                 duracao_ok(x["bed"], t)
-                db().execute("UPDATE sleeps SET open=0, wake=?, face=?, speed=?, day=? WHERE id=? AND open=1", (t, cara, vel, local(t).date().isoformat(), i))
+                ps = [p for p in json.loads(x["pausas"]) if p < t]      # depois de levantar de vez nao ha o que recontar
+                db().execute("UPDATE sleeps SET open=0, wake=?, face=?, speed=?, day=?, pausas=? WHERE id=? AND open=1", (t, cara, vel, local(t).date().isoformat(), json.dumps(ps), i))
+                db().commit()
+        return jsonify(tudo())
+
+    @app.post("/api/pausa")
+    def pausa():
+        """Acordou no meio da noite e vai voltar a dormir: os ciclos recontam dali. Com tira=true desfaz. So no sono em andamento."""
+        u, j = preciso(), corpo()
+        i, t = id_ok(j.get("id")), minuto(j.get("em"))
+        with trava(u["id"]):
+            x = achado(u["id"], i)
+            if x is None:
+                abort(404, "Não encontrei quando você deitou.")
+            if x["open"] and x["kind"] == "noite":
+                n = dict(x, pausas=json.loads(x["pausas"]))
+                if j.get("tira") is True:
+                    n["pausas"] = [p for p in n["pausas"] if p != t]
+                elif t not in n["pausas"]:
+                    if t <= max([x["bed"], *n["pausas"]]):
+                        abort(400, "Esse horário é antes do último registro da noite.")
+                    if t >= sono.fim(n, n["goal"]) - sono.MARGEM:
+                        abort(400, "Já está na sua hora de acordar.")
+                    if len(n["pausas"]) >= MAX_PAUSAS:
+                        abort(400, "São voltas demais para uma noite só.")
+                    n["pausas"].append(t)
+                db().execute("UPDATE sleeps SET pausas=? WHERE id=? AND open=1", (json.dumps(n["pausas"]), i))
                 db().commit()
         return jsonify(tudo())
 
@@ -500,13 +547,102 @@ def create_app(config=None):
         u = preciso()
         s = io.StringIO()
         w = csv.writer(s, delimiter=";")
-        w.writerow(["dia", "tipo", "deitou", "acordou", "meta_ciclos", "ciclos_dormidos", "cor", "carinha_1_a_5", "para_dormir", "tela_na_ultima_hora", "preenchida_depois"])
+        w.writerow(["dia", "tipo", "deitou", "acordou", "meta_ciclos", "ciclos_dormidos", "cor", "carinha_1_a_5", "para_dormir", "tela_na_ultima_hora", "preenchida_depois", "acordou_no_meio"])
         sn = {None: "", True: "sim", False: "nao"}
         tod = sorted([("noite", n) for n in linhas(u["id"], "noite")] + [("cochilo", n) for n in linhas(u["id"], "cochilo")], key=lambda x: x[1]["bed"])
         for tipo, n in tod:
             f = [local(n[k]).strftime("%Y-%m-%d %H:%M") for k in ("bed", "wake")]
-            w.writerow([n["day"], tipo, *f] + ([n["goal"], sono.dormidos(n)[0], sono.cor(n), n["face"], n["speed"] or "", sn[n["screen"]], sn[n["late"]]] if tipo == "noite" else [""] * 6 + [sn[n["late"]]]))
+            w.writerow([n["day"], tipo, *f] + ([n["goal"], sono.dormidos(n)[0], sono.cor(n), n["face"], n["speed"] or "", sn[n["screen"]], sn[n["late"]], " ".join(local(p).strftime("%H:%M") for p in n["pausas"])] if tipo == "noite" else [""] * 6 + [sn[n["late"]], ""]))
         return app.response_class("\ufeff" + s.getvalue(), mimetype="text/csv", headers={"Content-Disposition": "attachment; filename=sleeptarium-noites.csv"})
+
+    # ---------------- lembretes ----------------
+    @app.get("/api/push/chave")
+    def push_chave():
+        preciso()
+        return jsonify({"chave": publica})
+
+    def texto_ok(v, ate=1000):
+        if not isinstance(v, str) or not 0 < len(v) <= ate:
+            abort(400, "Este navegador mandou um endereço de aviso inválido.")
+        return v
+
+    @app.post("/api/push/inscrever")
+    def push_entra():
+        """Guarda este aparelho. Se outra conta usava o mesmo aparelho, ele passa a ser desta."""
+        u, j = preciso(), corpo()
+        k = j.get("keys") if isinstance(j.get("keys"), dict) else {}
+        e = texto_ok(j.get("endpoint"))
+        if not avisos.endereco_ok(e):
+            abort(400, "Este navegador usa um serviço de avisos que não conheço.")
+        p256, auth = texto_ok(k.get("p256dh"), 200), texto_ok(k.get("auth"), 100)
+        db().execute("INSERT INTO push(endpoint,user_id,p256dh,auth,created_at) VALUES(?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET user_id=excluded.user_id, p256dh=excluded.p256dh, auth=excluded.auth",
+                     (e, u["id"], p256, auth, time.time()))
+        db().execute("DELETE FROM push WHERE user_id=? AND endpoint NOT IN (SELECT endpoint FROM push WHERE user_id=? ORDER BY created_at DESC LIMIT 10)", (u["id"], u["id"]))
+        db().commit()
+        return jsonify({"ok": True})
+
+    @app.post("/api/push/sair")
+    def push_sai():
+        u, j = preciso(), corpo()
+        db().execute("DELETE FROM push WHERE endpoint=? AND user_id=?", (str(j.get("endpoint") or ""), u["id"]))
+        db().commit()
+        return jsonify({"ok": True})
+
+    def mandar(c, destinos, tipo):
+        """Manda para os aparelhos e esquece os que nao existem mais. Devolve quantos aceitaram."""
+        n = 0
+        for d in destinos:
+            r = app.config["ENVIAR"](dict(d), tipo, privada)
+            n += r == "ok"
+            if r == "morto":
+                c.execute("DELETE FROM push WHERE endpoint=?", (d["endpoint"],))
+                c.commit()
+        return n
+
+    @app.post("/api/push/teste")
+    def push_teste():
+        u, j = preciso(), corpo()
+        d = db().execute("SELECT * FROM push WHERE user_id=? AND endpoint=?", (u["id"], str(j.get("endpoint") or ""))).fetchall()
+        if not d:
+            abort(404, "Este aparelho ainda não está nos lembretes.")
+        if not mandar(db(), d, "teste"):
+            abort(502, "O aviso não saiu. Confira se a VM tem internet e tente de novo.")
+        return jsonify({"ok": True})
+
+    def lembrar():
+        """Uma volta do relogio: ve quem precisa de lembrete agora e manda."""
+        c, t = abrir(), agora()
+        try:
+            for u in c.execute("SELECT * FROM users WHERE active=1 AND id IN (SELECT user_id FROM push)").fetchall():
+                p = json.loads(u["prefs"] or "{}")
+                if not (p.get("bed_reminder") or p.get("wake_reminder")):
+                    continue
+                try:
+                    tz = ZoneInfo(u["tz"] or app.config["TZ"])
+                except Exception:
+                    tz = ZoneInfo(app.config["TZ"])
+                a = c.execute("SELECT * FROM sleeps WHERE user_id=? AND open=1", (u["id"],)).fetchone()
+                dias = {x["day"] for x in c.execute("SELECT day FROM sleeps WHERE user_id=? AND kind='noite' AND open=0", (u["id"],))}
+                for tipo, chave in avisos.devidos(p, t, datetime.fromtimestamp(t * 60, tz), a and dict(a, pausas=json.loads(a["pausas"])), dias):
+                    # marca antes de mandar: se cair no meio, falta um lembrete em vez de repetir
+                    if c.execute("INSERT OR IGNORE INTO sent(user_id,chave,at) VALUES(?,?,?)", (u["id"], chave, t)).rowcount:
+                        c.commit()
+                        mandar(c, c.execute("SELECT * FROM push WHERE user_id=?", (u["id"],)).fetchall(), tipo)
+            c.execute("DELETE FROM sent WHERE at<?", (t - 40 * 1440,))
+            c.commit()
+        finally:
+            c.close()
+
+    app.lembrar = lembrar
+    if app.config["TAREFAS"]:
+        def ciclo():
+            while True:
+                try:
+                    lembrar()
+                except Exception:
+                    app.logger.exception("lembretes")
+                time.sleep(30)
+        threading.Thread(target=ciclo, daemon=True).start()
 
     # ---------------- pagina ----------------
     static = HERE / "static"

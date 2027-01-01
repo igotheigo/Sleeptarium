@@ -5,6 +5,7 @@ import { esquecer, pendentes, receber } from './estado.js';
 import { terrario } from './jardim.js';
 import { ajustarCiclo } from './padroes.js';
 import { selo } from './dormir.js';
+import { desligarAparelho, ligados, ligar, tem, testar } from './lembretes.js';
 
 const campo = (nome, id, extra = '') => `<label class="campo"><span>${nome}</span><input id="${id}" name="${id}" autocapitalize="none" spellcheck="false" required ${extra}></label>`;
 async function enviarForm(f, fn) {             // erro aparece junto do formulario, e o botao trava enquanto envia
@@ -27,6 +28,7 @@ export function telaEntrar(raiz, primeira, pronto) {
 const COMO = () => `<div class="pilha como"><p>O app soma ao horário em que você deitou o tempo para pegar no sono e os ciclos que você escolheu. A margem é de ${MARGEM} minutos para mais ou para menos.</p>
   <ul class="legenda"><li><span class="amostra verde">${selo('verde')}</span><span><b>Verde</b> Acordou no fim do ciclo escolhido.</span></li><li><span class="amostra amarelo">${selo('amarelo')}</span><span><b>Amarelo</b> Acordou no fim do ciclo vizinho: um a menos ou um a mais.</span></li><li><span class="amostra vermelho">${selo('vermelho')}</span><span><b>Vermelho</b> Acordou no meio de um ciclo, ou a dois ciclos ou mais da meta.</span></li></ul>
   <p>Exemplo: deitou às 23:00 com meta de 5 ciclos. Verde das 6:15 às 7:15. Amarelo das 4:45 às 5:45 ou das 7:45 às 8:45. O resto é vermelho.</p>
+  <p>Acordou no meio da noite? Toque em "Acordei, mas vou voltar a dormir": os ciclos recontam dali, e a cor segue o horário novo.</p>
   <p>Noite verde de 4 ou 5 ciclos planta uma muda e conta na sequência. Noite vermelha leva embora a última muda. Amarela, verde de 1 a 3 ciclos e dia sem registro não dão nem tiram plantas, mas quebram a sequência.</p><p>1:30 é a média do ciclo; o seu pode ser diferente, e o app avisa se notar.</p><p class="dica">O Sleeptarium não é um aparelho médico e não diagnostica nada.</p></div>`;
 
 export function telaAjustes(raiz) {
@@ -35,11 +37,23 @@ export function telaAjustes(raiz) {
   raiz.innerHTML = `<header class="barra vidro"><a class="redondo" href="#/dormir" aria-label="Voltar">${ic('volta')}</a><h1>Ajustes</h1><span></span></header><div class="rolo com-barra"><div class="coluna">
     <section class="grupo conta-eu"><div class="quem"><b>${esc(u.username)}</b><span>${u.is_admin ? 'Administrador' : 'Conta'}</span></div></section>
     <h2>Sono</h2><section class="grupo"><div class="linha"><span>Duração do ciclo</span><b>${cicloTxt(c)}</b></div>${c === 90 ? '' : '<button type="button" class="linha padrao"><span>Voltar para 1:30</span></button>'}<button type="button" class="linha cores"><span>Como as cores funcionam</span>${ic('dir')}</button><a class="linha" href="/api/me/noites.csv" download="sleeptarium-noites.csv"><span>Baixar minhas noites</span>${ic('dir')}</a></section>
+    <h2>Lembretes</h2><section class="grupo lembretes"><label class="chave"><span>Hora de deitar<small>Todo dia, se você ainda não deitou</small></span><input type="checkbox" role="switch" data-l="bed_reminder" ${p.bed_reminder ? 'checked' : ''}></label>
+      <label class="linha hora-lembrete" ${p.bed_reminder ? '' : 'hidden'}><span>Avisar às</span><input type="time" value="${p.bed_time || '22:30'}" required></label>
+      <label class="chave"><span>Esqueci de marcar<small>Sem som, 1 hora depois da hora de acordar, ou ao meio-dia se não houver noite</small></span><input type="checkbox" role="switch" data-l="wake_reminder" ${p.wake_reminder ? 'checked' : ''}></label>
+      <button type="button" class="linha testar" ${ligados() ? '' : 'hidden'}><span>Mandar um aviso de teste</span>${ic('dir')}</button></section><p class="dica livre">${tem() ? 'Podem atrasar alguns minutos. Não servem de despertador.' : 'Este navegador não recebe avisos. Abra pelo Chrome, no endereço https, e instale o app.'}</p>
     <h2>Aparência</h2><section class="grupo"><div class="temas" role="radiogroup" aria-label="Tema">${TEMAS.map(([id, n]) => `<button type="button" role="radio" data-t="${id}" aria-checked="${(p.theme || 'terrario') === id}"><i class="am-${id}"></i>${n}</button>`).join('')}</div><p class="dica sob">O tema Terrário escurece sozinho das 18h às 6h.</p>
       ${chave('reduce_motion', 'Reduzir movimento', p.reduce_motion)}${chave('reduce_transparency', 'Reduzir transparência', p.reduce_transparency)}</section>
     <h2>Conta</h2><section class="grupo">${u.is_admin ? `<a class="linha" href="#/contas"><span>Contas de quem usa</span>${ic('dir')}</a>` : ''}<button type="button" class="linha senha"><span>Trocar minha senha</span>${ic('dir')}</button><button type="button" class="linha perigo sair"><span>Sair</span></button></section></div></div>`;
   $('.temas', raiz).onclick = (e) => { const b = e.target.closest('button'); if (!b) return; raiz.querySelectorAll('.temas button').forEach((q) => q.setAttribute('aria-checked', q === b)); guardarPrefs({ theme: b.dataset.t }); };
   raiz.querySelectorAll('[data-k]').forEach((i) => { i.onchange = () => guardarPrefs({ [i.dataset.k]: i.checked }); });
+  const campoT = $('.hora-lembrete input', raiz);
+  campoT.onchange = () => { if (campoT.value) guardarPrefs({ bed_time: campoT.value }); };
+  raiz.querySelectorAll('[data-l]').forEach((i) => { i.onchange = async () => {
+    if (i.checked) { i.disabled = true; try { await ligar(); } catch (e) { i.checked = false; aviso(e.message, '', null, 7000); } finally { i.disabled = false; } }
+    guardarPrefs({ [i.dataset.l]: i.checked, ...(i.dataset.l === 'bed_reminder' && i.checked ? { bed_time: campoT.value || '22:30' } : {}) });
+    $('.hora-lembrete', raiz).hidden = !prefs().bed_reminder; $('.testar', raiz).hidden = !ligados();
+  }; });
+  $('.testar', raiz).onclick = async (e) => { const b = e.currentTarget; b.disabled = true; try { await testar(); aviso('Aviso enviado. Ele chega em alguns segundos.'); } catch (x) { aviso(x.message, '', null, 7000); } finally { b.disabled = false; } };
   $('.cores', raiz).onclick = () => folha({ titulo: 'Como as cores funcionam', corpo: el(COMO()) });
   const v = $('.padrao', raiz); if (v) v.onclick = async () => { await ajustarCiclo(90); telaAjustes(raiz); };
   $('.senha', raiz).onclick = () => {
@@ -48,6 +62,7 @@ export function telaAjustes(raiz) {
   };
   $('.sair', raiz).onclick = async () => {
     if (pendentes()) { aviso('Há registro esperando conexão. Conecte antes de sair, para não perder.'); return; }
+    await desligarAparelho();
     try { await api('POST', '/api/logout'); } catch (e) { aviso(e.message); return; }
     esquecer(); location.hash = ''; location.reload();
   };

@@ -6,7 +6,7 @@
   --vidro:#f6faf2a8;--vidro-luz:#ffffffb8;--sombra:#1a33261f;
   --lume:#e0982c;--luz:#b8741a;--ar:#ffffff59;--contorno:#2f5a4733;--brilho:#ffffff9c;--chao-sombra:#1a332626;--barbante:#8d7448;
   --verde:#5e9e5a;--amarelo:#e0b03a;--vermelho:#cf5b45;--na-cor:#16120e;color-scheme:light}
-[data-tema=terrario][data-luz=noite],.escura{--fundo:#12211e;--papel:#1d302b;--papel2:#2c433c;--texto:#eaf1e3;--texto2:#a5b9ac;--fio:#eaf1e31c;--forte:#f0c56a;--no-forte:#2a1e06;--perigo:#ff8f78;
+[data-tema=terrario][data-luz=noite],.escura,:root:has(#sono:not([hidden])) #avisos{--fundo:#12211e;--papel:#1d302b;--papel2:#2c433c;--texto:#eaf1e3;--texto2:#a5b9ac;--fio:#eaf1e31c;--forte:#f0c56a;--no-forte:#2a1e06;--perigo:#ff8f78;
   --vidro:#1d302bb0;--vidro-luz:#ffffff1f;--sombra:#00000066;--lume:#f0c56a;--luz:#ffe9a8;--ar:#ffffff12;--contorno:#ffffff14;--brilho:#ffffff2e;--chao-sombra:#00000047;--barbante:#d8c7a2;color-scheme:dark}
 [data-tema=branco]{--fundo:#f4f4f6;--papel:#fff;--papel2:#e4e4e8;--texto:#1c1c1f;--texto2:#5c5c63;--fio:#1c1c1f17;--forte:#1c1c1f;--no-forte:#fff;--perigo:#c22f24;
   --vidro:#ffffffb0;--vidro-luz:#fff;--sombra:#0000001c;--ar:#ffffff80;--contorno:#1c1c1f21;--brilho:#ffffffc0;--chao-sombra:#0000001c}
@@ -50,7 +50,7 @@ a{color:inherit;text-decoration:none}[hidden]{display:none!important}
 @media(max-height:520px) and (max-width:1000px){.folha-tela:not(.com-veu) .folha{left:auto;right:.75rem;top:.75rem;bottom:.75rem;translate:none;width:19rem;border-radius:1.5rem}}
 /* avisos e envios */
 #avisos{position:fixed;left:0;right:0;bottom:calc(1.1rem + env(safe-area-inset-bottom));display:grid;justify-items:center;pointer-events:none;z-index:60;padding:0 1rem}
-.aviso{display:flex;align-items:center;gap:.4rem;max-width:30rem;min-height:3rem;padding:.7rem 1.2rem;border-radius:1.5rem;font-weight:500;opacity:0;transform:translateY(1rem) scale(.97);transition:opacity .22s,transform .3s cubic-bezier(.2,.9,.3,1);pointer-events:auto;background:color-mix(in srgb,var(--papel) 86%,transparent)}
+.aviso{color:var(--texto);display:flex;align-items:center;gap:.4rem;max-width:30rem;min-height:3rem;padding:.7rem 1.2rem;border-radius:1.5rem;font-weight:500;opacity:0;transform:translateY(1rem) scale(.97);transition:opacity .22s,transform .3s cubic-bezier(.2,.9,.3,1);pointer-events:auto;background:color-mix(in srgb,var(--papel) 86%,transparent)}
 .aviso.on{opacity:1;transform:none}.aviso button{font-weight:700;color:var(--forte);padding:.7rem .6rem;margin:-.7rem -.5rem -.7rem 0;min-width:2.75rem}
 .vazio{display:grid;justify-items:center;gap:.6rem;text-align:center;padding:18vh 2rem}.vazio h2{font-size:1.5rem;letter-spacing:-.02em}.vazio p{color:var(--texto2);max-width:22rem}.vazio .bt{margin-top:.8rem;background:var(--forte);color:var(--no-forte)}
 .sem-vidro .vidro{background:var(--papel);-webkit-backdrop-filter:none;backdrop-filter:none}

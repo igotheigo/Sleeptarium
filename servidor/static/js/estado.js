@@ -10,10 +10,11 @@ const chaveFila = () => 'sl-fila-' + S.user.id;
 
 function aplica(s, op) {
   const c = op.corpo;
-  if (op.faz === 'deitar' && !s.aberto && ![...s.noites, ...s.cochilos].some((n) => n.id === c.id)) s.aberto = { id: c.id, kind: c.tipo, bed: c.em, goal: c.meta || 0, cycle: c.ciclo, lat: c.lat, screen: c.tela };
+  if (op.faz === 'deitar' && !s.aberto && ![...s.noites, ...s.cochilos].some((n) => n.id === c.id)) s.aberto = { id: c.id, kind: c.tipo, bed: c.em, goal: c.meta || 0, cycle: c.ciclo, lat: c.lat, screen: c.tela, pausas: [] };
+  if (op.faz === 'pausa' && s.aberto?.id === c.id) s.aberto.pausas = [...(s.aberto.pausas || []).filter((p) => p !== c.em), ...(c.tira ? [] : [c.em])];
   if (op.faz === 'desistir' && s.aberto?.id === c.id) s.aberto = null;
   if (op.faz === 'acordar' && s.aberto?.id === c.id) {
-    const n = { ...s.aberto, wake: c.em, day: diaDe(c.em), face: c.cara, speed: c.velocidade, late: false }; s.aberto = null;
+    const n = { ...s.aberto, wake: c.em, day: diaDe(c.em), face: c.cara, speed: c.velocidade, late: false, pausas: (s.aberto.pausas || []).filter((p) => p < c.em) }; s.aberto = null;
     if (n.kind === 'cochilo') s.cochilos.push(n); else { n.cor = cor(n); [n.ciclos, n.fora] = dormidos(n); s.noites.push(n); }
   }
   return s;
@@ -23,7 +24,7 @@ function recompor() {
   const s = fila.reduce(aplica, structuredClone(srv)); s.hoje = diaDe(agoraMin());
   if (fila.length || s.hoje !== srv.hoje) s.seq = sequencia(s.noites, s.hoje);
   S.sono = s; grava('sl-estado', { user: S.user, sono: srv }); grava(chaveFila(), fila.length ? fila : null);
-  $('#espera').innerHTML = fila.length && tentar ? '<span class="vidro">Guardado no celular, esperando conexão</span>' : '';
+  $('#espera').innerHTML = fila.length && tentar ? '<span class="vidro">Guardado, esperando conexão</span>' : '';
   dispatchEvent(new Event('sl-dados'));
 }
 export function receber(r) { S.user = r.user; srv = r.sono; if (S.user) { fila = le(chaveFila()) || []; recompor(); drenar(); } }
@@ -32,7 +33,7 @@ export function doAparelho() { const g = le('sl-estado'); if (!g?.user || !g.son
 export function esquecer() { grava('sl-estado', null); srv = null; S.sono = null; S.user = null; }
 export const pendentes = () => fila.length;
 
-const ROTA = { deitar: ['POST', () => '/api/deitar'], acordar: ['POST', () => '/api/acordar'], desistir: ['DELETE', (c) => '/api/aberto/' + c.id] };
+const ROTA = { deitar: ['POST', () => '/api/deitar'], acordar: ['POST', () => '/api/acordar'], pausa: ['POST', () => '/api/pausa'], desistir: ['DELETE', (c) => '/api/aberto/' + c.id] };
 export function registrar(faz, corpo) { fila.push({ faz, corpo }); recompor(); return drenar(); }
 export async function drenar() {
   if (ocupado || !S.user) return; ocupado = true; clearTimeout(tentar); tentar = 0;

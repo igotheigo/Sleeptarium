@@ -1,6 +1,7 @@
 # Onde fica cada coisa
 
 **servidor/sono.py** - as regras, sem banco nem rede: cor, sequência, tempo para pegar no sono, ajuste do ciclo, padrões.
+**servidor/avisos.py** - lembretes: quando mandar (`devidos`), envio cifrado, chaves do servidor em `/data/avisos.pem`.
 **servidor/app.py** - contas, ADM, registros (Flask + SQLite em `/data/sleeptarium.db`), `--nova-senha`. Uma tabela `sleeps` para noites e cochilos; horários em minutos desde 1970. `day` é o dia em que a pessoa acordou, no fuso do aparelho.
 
 **servidor/static/js/**
@@ -9,6 +10,7 @@
 - `estado.js` - o que foi registrado e a fila sem internet
 - `sono.js` - a mesma conta de `sono.py` no aparelho, horas e frases
 - `dormir.js` - aba Dormir, tela de quem está deitado, folhas de acordar, noite esquecida e cochilo
+- `lembretes.js` - permissão e inscrição do aparelho nos avisos
 - `calendario.js` - mês que desliza e a folha de um dia
 - `padroes.js` - achados e gráficos
 - `jardim.js` / `caras.js` - terrário e as cinco carinhas

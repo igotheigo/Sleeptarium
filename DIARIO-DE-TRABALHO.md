@@ -23,3 +23,15 @@ Pedido do Igor: as plantas devem sumir uma por uma, na mesma frequência em que 
 Tudo é calculado a partir das noites guardadas (`plantas()` em `jardim.js`): mudar a regra não exige mexer no banco e vale para o histórico inteiro.
 
 **Achado:** com o garrafão cheio, o app dizia que nasceu uma muda sem ter nascido. Corrigido.
+
+## 01/01/2027 - versão 1.2: que horas deitar, recontagem e lembretes
+Pedido do Igor: fazer primeiro estas três ideias; as outras ficam para depois (raridades, estante, visitas, hábitos, resumo do mês, diário de sonhos).
+
+- **Que horas deitar:** folha na aba Dormir. Conta ao contrário, já com o tempo para pegar no sono. Dá para escolher a meta e ligar um lembrete diário 30 min antes.
+- **Acordei, mas vou voltar a dormir:** o sono até ali vale pelos ciclos inteiros mais próximos (sempre sobra pelo menos um) e o resto recomeça. Deitou 23:00, meta 5, tocou às 3:20: contam 3, faltam 2, novo ideal 6:35. Some quando já está na faixa verde. Dá para desfazer. Noite interrompida não entra no ajuste do tamanho do ciclo.
+- **Lembretes (Web Push):** hora de deitar (todo dia, se ainda não deitou) e "esqueci de marcar" (sem som, 1 h depois da hora de acordar, ou ao meio-dia se não houver noite). Um aviso por vez, sem repetir. Botão de aviso de teste nos ajustes.
+- **Banco:** colunas novas entram sozinhas; testado com um banco da versão 1, com noite em andamento. A versão 1 ainda grava nele.
+
+**Achados nos testes:** a biblioteca de avisos recusa assinatura com endereço de site, só aceita e-mail (usado o noreply do GitHub do Igor); o aviso cobria os botões da tela escura; o navegador simplificado do teste não mostra avisos.
+
+**NÃO verificado:** aviso chegando de verdade pelo serviço do Google (daqui não há acesso a ele; cifra, assinatura e exibição foram testadas em separado), no Moto e no Hermit.

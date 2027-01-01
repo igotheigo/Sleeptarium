@@ -37,7 +37,7 @@ ver("sem entrar: 401 em tudo", all(m.cli().get(u, headers=H).status_code == 401 
 # ---- deitar e acordar
 t = mi("2027-01-10 23:00")
 r = p(adm, "/api/deitar", {"id": i(1), "em": t, "meta": 5, "tela": True, "lat": 15, "ciclo": 90})
-ver("deitou", r.status_code == 200 and r.json["sono"]["aberto"] == {"id": i(1), "kind": "noite", "bed": t, "goal": 5, "cycle": 90, "lat": 15, "screen": True}, r.json)
+ver("deitou", r.status_code == 200 and r.json["sono"]["aberto"] == {"id": i(1), "kind": "noite", "bed": t, "goal": 5, "cycle": 90, "lat": 15, "screen": True, "pausas": []}, r.json)
 ver("mesmo toque de novo nao duplica", p(adm, "/api/deitar", {"id": i(1), "em": t, "meta": 5}).status_code == 200)
 ver("dois sonos abertos nao", p(adm, "/api/deitar", {"id": i(2), "em": t + 1, "meta": 5}).status_code == 409)
 ver("acordar no futuro nao", p(adm, "/api/acordar", {"id": i(1), "em": t + 400, "cara": 4}).status_code == 400)
@@ -127,6 +127,138 @@ ver("preferencias", pf({"theme": "preto", "reduce_motion": True}).json == {"them
 r = adm.get("/api/me/noites.csv", headers=H)
 ver("planilha das minhas noites", r.status_code == 200 and r.data.decode("utf-8-sig").count("\n") == 7 and "2027-01-11;noite;2027-01-10 23:00;2027-01-11 06:40;5;5;verde;4;demorei;sim;nao" in r.data.decode(), r.data.decode())
 ver("trocar a senha derruba os outros aparelhos", p(adm, "/api/me/password", {"old": "errada", "new": "outra123"}).status_code == 400 and p(adm, "/api/me/password", {"old": "segredo1", "new": "outra123"}).status_code == 200 and adm.get("/api/state", headers=H).json["user"] is not None)
+
+# ---- acordou no meio da noite
+m.agora("2027-01-12 23:00")
+t = mi("2027-01-12 23:00")
+p(adm, "/api/ajuste", {"ciclo": 90})
+p(adm, "/api/deitar", {"id": i(60), "em": t, "meta": 5, "lat": 15, "ciclo": 90})
+m.agora("2027-01-13 03:20")
+pz = lambda em, k=60, **x: p(adm, "/api/pausa", dict({"id": i(k), "em": mi(em)}, **x))  # noqa: E731
+r = pz("2027-01-13 03:20")
+ver("recontou, e repetir nao duplica", r.json["sono"]["aberto"]["pausas"] == [mi("2027-01-13 03:20")] and pz("2027-01-13 03:20").json["sono"]["aberto"]["pausas"] == [mi("2027-01-13 03:20")], r.json)
+ver("fora de ordem, no futuro e de outra pessoa: recusa", pz("2027-01-13 02:00").status_code == 400 and pz("2027-01-13 04:00").status_code == 400 and p(m.cli(), "/api/pausa", {"id": i(60), "em": t + 9}).status_code == 401 and pz("2027-01-13 03:20", 61).status_code == 404)
+ver("desfazer", pz("2027-01-13 03:20", tira=True).json["sono"]["aberto"]["pausas"] == [] and pz("2027-01-13 03:20").status_code == 200)
+m.agora("2027-01-13 06:10")
+ver("na hora de acordar nao reconta mais", pz("2027-01-13 06:10").status_code == 400)
+r = p(adm, "/api/acordar", {"id": i(60), "em": mi("2027-01-13 06:10"), "cara": 4}).json["sono"]["noites"][-1]
+ver("fechou verde pelo horario novo", (r["cor"], r["ciclos"], r["pausas"]) == ("verde", 5, [mi("2027-01-13 03:20")]), r)
+ver("noite fechada nao ganha nem perde pausa", pz("2027-01-13 03:20", tira=True).json["sono"]["noites"][-1] == r and pz("2027-01-13 05:00").json["sono"]["noites"][-1] == r)
+ver("a planilha mostra", ";03:20" in adm.get("/api/me/noites.csv", headers=H).data.decode())
+m.agora("2027-01-13 23:00")
+p(adm, "/api/deitar", {"id": i(62), "em": mi("2027-01-13 23:00"), "meta": 5})
+m.agora("2027-01-14 05:00")
+pz("2027-01-14 02:00", 62)
+pz("2027-01-14 04:00", 62)
+r = p(adm, "/api/acordar", {"id": i(62), "em": mi("2027-01-14 03:00"), "cara": 2}).json["sono"]["noites"][-1]
+ver("levantou antes da ultima volta: ela cai", r["pausas"] == [mi("2027-01-14 02:00")], r)
+
+# ---- lembretes
+saiu = []
+m.app.config["ENVIAR"] = lambda d, tipo, chave: saiu.append((d["endpoint"][-2:], tipo)) or ("morto" if d["endpoint"].endswith("zz") else "ok")
+F = "https://fcm.googleapis.com/fcm/send/"
+ins = lambda c, fim_, **x: p(c, "/api/push/inscrever", dict({"endpoint": F + fim_, "keys": {"p256dh": "a", "auth": "b"}}, **x))  # noqa: E731
+ver("chave publica so para quem entrou", len(adm.get("/api/push/chave").json["chave"]) == 87 and m.cli().get("/api/push/chave").status_code == 401)
+ver("inscreve dois aparelhos", ins(adm, "aa").status_code == 200 and ins(adm, "zz").status_code == 200)
+ver("endereco de fora ou torto: recusa", ins(adm, "x", endpoint="https://100.80.17.50:8083/").status_code == 400 and ins(adm, "x", keys=None).status_code == 400 and ins(adm, "x", endpoint=None).status_code == 400)
+ver("hora invalida", pf({"bed_time": "25:00"}).status_code == 400 and pf({"bed_time": 5}).status_code == 400 and pf({"bed_time": "22:30", "bed_reminder": True, "wake_reminder": True}).status_code == 200)
+adm.get("/api/state", headers=H)
+for hh in ("22:29", "22:30", "22:31", "22:45", "23:30"):
+    m.agora("2027-01-14 " + hh)
+    m.app.lembrar()
+ver("um lembrete de deitar por dia, em cada aparelho, e o aparelho morto sai", saiu == [("aa", "deitar"), ("zz", "deitar")], saiu)
+m.agora("2027-01-14 23:30")
+p(adm, "/api/deitar", {"id": i(70), "em": mi("2027-01-14 23:30"), "meta": 5, "lat": 15, "ciclo": 90})
+saiu.clear()
+for hh in ("2027-01-15 07:15", "2027-01-15 08:14", "2027-01-15 08:15", "2027-01-15 08:16", "2027-01-15 12:05"):
+    m.agora(hh)
+    m.app.lembrar()
+ver("esqueci de marcar: um aviso so", saiu == [("aa", "acordar")], saiu)
+adm.delete("/api/aberto/" + i(70), json={}, headers=H)
+m.app.lembrar()
+ver("meio-dia sem noite", saiu == [("aa", "acordar"), ("aa", "falta")], saiu)
+saiu.clear()
+adm.get("/api/state", headers=h2)
+m.agora("2027-01-16 10:35")
+m.app.lembrar()
+ver("segue o fuso do aparelho: 22:35 em Toquio", saiu == [("aa", "deitar")], saiu)
+ver("fuso guardado", A.sqlite3.connect(str(m.dir / "sleeptarium.db")).execute("SELECT tz FROM users WHERE id=1").fetchone()[0] == "Asia/Tokyo" and adm.get("/api/state", headers=H).status_code == 200)
+saiu.clear()
+ver("teste so no proprio aparelho", p(adm, "/api/push/teste", {"endpoint": F + "aa"}).status_code == 200 and saiu == [("aa", "teste")] and p(adm, "/api/push/teste", {"endpoint": F + "qq"}).status_code == 404)
+p(adm, "/api/admin/users", {"username": "bia", "password": "segredo5"})
+bia = m.cli()
+p(bia, "/api/login", {"username": "bia", "password": "segredo5"})
+ver("nao tira o aparelho dos outros", p(bia, "/api/push/sair", {"endpoint": F + "aa"}).status_code == 200 and p(adm, "/api/push/teste", {"endpoint": F + "aa"}).status_code == 200 and p(bia, "/api/push/teste", {"endpoint": F + "aa"}).status_code == 404)
+ins(bia, "aa")
+ver("outra conta entrou no mesmo aparelho: os avisos passam a ser dela", p(adm, "/api/push/teste", {"endpoint": F + "aa"}).status_code == 404 and p(bia, "/api/push/teste", {"endpoint": F + "aa"}).status_code == 200)
+bid = [x["id"] for x in adm.get("/api/admin/users", headers=H).json["users"] if x["username"] == "bia"][0]
+adm.delete("/api/admin/users/%d" % bid, json={"confirm": "bia"}, headers=H)
+ver("apagou a conta, some o aparelho", A.sqlite3.connect(str(m.dir / "sleeptarium.db")).execute("SELECT COUNT(*) FROM push").fetchone()[0] == 0)
+
+# ---- o aviso de verdade: cifra, assinatura e leitura do outro lado
+import base64  # noqa: E402
+import json  # noqa: E402
+import os  # noqa: E402
+import stat  # noqa: E402
+import threading  # noqa: E402
+from http.server import BaseHTTPRequestHandler, HTTPServer  # noqa: E402
+
+import http_ece  # noqa: E402
+from cryptography.hazmat.primitives import serialization as ser  # noqa: E402
+from cryptography.hazmat.primitives.asymmetric import ec  # noqa: E402
+
+import avisos  # noqa: E402
+chegou, codigo = [], [201]
+
+
+class Correio(BaseHTTPRequestHandler):
+    def do_POST(self):
+        chegou.append((dict(self.headers), self.rfile.read(int(self.headers["Content-Length"]))))
+        self.send_response(codigo[0])
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def log_message(self, *a):
+        pass
+
+
+sv = HTTPServer(("127.0.0.1", 0), Correio)
+threading.Thread(target=sv.serve_forever, daemon=True).start()
+ap, seg = ec.generate_private_key(ec.SECP256R1()), os.urandom(16)
+b64 = lambda x: base64.urlsafe_b64encode(x).decode().rstrip("=")  # noqa: E731
+dest = {"endpoint": "http://127.0.0.1:%d/x" % sv.server_port, "p256dh": b64(ap.public_key().public_bytes(ser.Encoding.X962, ser.PublicFormat.UncompressedPoint)), "auth": b64(seg)}
+pem, pub = avisos.chaves(m.dir)
+ver("chave fica fora do alcance dos outros e nao muda", stat.S_IMODE((m.dir / "avisos.pem").stat().st_mode) == 0o600 and avisos.chaves(m.dir) == (pem, pub) and adm.get("/api/push/chave").json["chave"] == pub)
+ver("envio aceito", avisos.enviar(dest, "deitar", pem) == "ok")
+cab, cru = chegou[0]
+ver("so o aparelho le o texto", json.loads(http_ece.decrypt(cru, private_key=ap, auth_secret=seg, version="aes128gcm"))["title"] == avisos.TEXTO["deitar"]["title"] and "deitar".encode() not in cru)
+cab = {k.lower(): v for k, v in cab.items()}
+ver("assinado, com validade curta", cab["authorization"].startswith("vapid t=") and pub in cab["authorization"] and cab["ttl"] == "1200" and cab["urgency"] == "high", cab)
+codigo[0] = 410
+ver("aparelho que cancelou", avisos.enviar(dest, "acordar", pem) == "morto")
+codigo[0] = 500
+ver("correio com problema nao apaga o aparelho", avisos.enviar(dest, "acordar", pem) == "falhou" and avisos.enviar(dict(dest, endpoint="http://127.0.0.1:1/"), "acordar", pem) == "falhou")
+sv.shutdown()
+
+# ---- quem ja tem a versao 1 instalada
+import tempfile  # noqa: E402
+velha = Path(tempfile.mkdtemp())
+cod = subprocess.run(["git", "-C", str(RAIZ), "show", "f739c62:servidor/app.py"], capture_output=True, text=True).stdout
+esq = re.search(r'SCHEMA = """(.*?)"""', cod, re.S)[1]
+c = A.sqlite3.connect(str(velha / "sleeptarium.db"))
+c.executescript(esq)
+c.execute("INSERT INTO users(username,pw_hash,created_at) VALUES('igor',?,0)", (A.generate_password_hash("segredo1"),))
+c.execute("INSERT INTO sleeps(id,user_id,kind,open,bed,wake,goal,face,day,bed_local,tz,created_at) VALUES(?,1,'noite',0,?,?,5,4,'2027-01-10',1380,'America/Fortaleza',0)", (i(1), mi("2027-01-09 23:00"), mi("2027-01-10 06:45")))
+c.execute("INSERT INTO sleeps(id,user_id,kind,open,bed,goal,bed_local,tz,created_at) VALUES(?,1,'noite',1,?,5,1380,'America/Fortaleza',0)", (i(2), mi("2027-01-10 23:00")))
+c.commit()
+c.close()
+for volta in range(2):
+    va = A.create_app({"DATA": str(velha), "AGORA": lambda: mi("2027-01-11 06:40") * 60.0}).test_client()
+r = p(va, "/api/login", {"username": "igor", "password": "segredo1"}).json["sono"]
+ver("banco da versao 1 segue inteiro, com a noite em andamento", r["noites"][0]["cor"] == "verde" and r["noites"][0]["pausas"] == [] and r["aberto"]["id"] == i(2) and p(va, "/api/acordar", {"id": i(2), "em": mi("2027-01-11 06:40"), "cara": 5}).json["sono"]["seq"]["atual"] == 2, r)
+c = A.sqlite3.connect(str(velha / "sleeptarium.db"))
+c.execute("INSERT INTO sleeps(id,user_id,kind,open,bed,wake,goal,face,day,bed_local,tz,created_at) VALUES('z',1,'noite',0,1,2,5,4,'2027-01-01',1,'x',0)")
+ver("e a versao 1 ainda grava nele, se precisar voltar", c.execute("SELECT pausas FROM sleeps WHERE id='z'").fetchone()[0] == "[]")
 
 # ---- arquivos
 sw = adm.get("/sw.js")
