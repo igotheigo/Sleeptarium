@@ -1,7 +1,7 @@
 # Sleeptarium - instala ou atualiza na VM, com https pelo Tailscale. Cole tudo e de Enter.
 bash <<'INSTALAR'
 # Sleeptarium - instalacao na VM. Roda dentro do bloco colavel (bash <<'INSTALAR').
-REV=fd7794c2644c3c1ab5f206e162dd4725998d67c3
+REV=443767f511b9c5026e61f28386de96167eadc270
 REPO=igotheigo/Sleeptarium
 IP=${SL_IP:-100.80.17.50}
 BASE=${SL_BASE:-/root/sleeptarium}
@@ -55,29 +55,31 @@ c5ca0e3f13aeefd7017b6f7312e8e72673ca27bb262e954a5b48a29af6d7b654  app.py
 49d4dae2a6233d2ff918876941793c2253d889a89c2d0b66fc8bb8f05c17f35a  requirements.txt
 0e1e8c9c8af6e3e85a42e1ed413727251a4e6413b4cd485567051ec8d0d6a723  sono.py
 9b8f85e4491c8633cb1d3ceaaed5af6a235e0a6804a8e62db3e72404cb8cce2e  static/css/base.css
-584dc4e3ad9f9a0286209cadc8d1dd29defad82c076863d90716bfc1d5981456  static/css/telas.css
+cf6b60a5cb6b4fb9d2c869e3aa3df45b098b8652329d228ae525b9d6652c7832  static/css/telas.css
 cf237adc28443909f5d438e570504b71a00dbe7b21c8954c337cbd4c941b132b  static/icones/apple-180.png
 fe660b113dea84f652ca4a7a941913a58f3376aca6ebc24346a19d6e04e2ccfc  static/icones/icone-192.png
 fc54ee68b326439242fdb50d805bfe8eee23212e73f69f1627f0b274fa55c1dc  static/icones/icone-512.png
 9974231e552b00b42608c05199490f2fd830acbd4ada34ade6906eb6460bc4ea  static/icones/icone-mascara-512.png
 d28851c402584e30c803ae7ad3619a2ce6f2d3ebea6f91bdb1cdc1a31bf0bd8f  static/icones/icone.svg
 0ad9286d67b1e3be95d3ee5cc16687a53f08b758fffec6953c53921ea71d26bc  static/icones/selo-96.png
-870e3dd2f3651ad342c2b9078a055ceba44ddc2a9b0a905b2bd351cdf8c259ca  static/index.html
-024d96aef909a8f27dc38a40946d5cec8451460865ee00d41e80f4bde3cb90de  static/js/ajustes.js
-7908274b085220a461d2c23e68cda4296bd754bf762f6599d72507db7674ae89  static/js/app.js
-b70e115844cc833b5bf7b11624216c24a3db7bff60431668b4ea1e6f3b7c3e99  static/js/calendario.js
+3fe8fb58f1b44bf12f3ab681b45849dc19e8716532afa1f037c92737e06ca021  static/index.html
+18abc5e05e3aa3cfb16a7c6ec1e3205ae636816c6f3030210aa299df916f1b00  static/js/ajustes.js
+b6d1515ba70ee88cc6351f6d091c9fcb31604d8e696a37dd2bbe8ae48899131f  static/js/app.js
+0f0da039f3959a61ebf52c6c85aa694c4d5ad2638b9992614d10351e5828ee67  static/js/arranjo.js
+cfca6d207908d1e61c4cf81498c4a0cec28ce0be3d9c70c092898d2d301b1890  static/js/calendario.js
 4012cb0fbff273ef7b753df3cc906380396b34a97964e304af13e40dd16fbf80  static/js/caras.js
-f9f311c6920c66b87c4eba97c6bfc978e549fdf7aab04713ccc12a7560439495  static/js/dormir.js
-cb9706dd3195c21d2a526646ea74d19cd96e7890a2b403b5a1c69efc6fe2396e  static/js/estado.js
-723d02696c15b75d7ba98b3750a7d32092d043d0906677fe13ad9212b21a5cb9  static/js/estante.js
-127c46d075515ca0cfc0942818f22eb0a71b8233a22f819d5461f20e70aff0c1  static/js/jardim.js
+1f32c037fff1565fc2cd711a4b11bb10fce1b84a46140f84ee3dede9254dabdd  static/js/dormir.js
+49e3c057c726ffcd2ecdc070cdcce8d51ee8a60c1ce056efdb075a13d1adaeef  static/js/estado.js
+e6397471b392bda5887fa68f7fbff355f8fdd63887f3e262f6795696ff18d7e1  static/js/jardim.js
+a2175a97a0169541f85a488984217b6b83c2370c30092bea335299017b32e705  static/js/jarros.js
 d744204216288b035da1d3e3d333f868be90a822d8467e439111011a7dd62605  static/js/lembretes.js
-f6b6d979fe7b90f7dbdd4b1092b35b8877b48c4fc46109b18e18996748682ff6  static/js/nucleo.js
+ddc3497abc7361cb8b5bea79b4fffb56eace0a9fe85014f15d2906eafac441f2  static/js/nucleo.js
 7855f343988238ab984336b6340ed996a48836489e52eb0ee2f1201765f89f97  static/js/padroes.js
-5b9b3d1c154f294d609ccf6d99c8eb406890e43b59d656e3bfec41a3523b0402  static/js/resumo.js
+0497b5ac44d555867ad4fd0ce0ba3e6830f6c1ee7bf2fc897c0739df972807ae  static/js/plantas.js
+53345b6a00a1e967fb28e3777698d5393b7fe5edf72c3f4870dadd939b8f2f68  static/js/resumo.js
 3a81e3e3900ec8e4a2f21084698414b59216faa395b4e7a6e8ac5bc5cdbc8a28  static/js/sono.js
 e50a6cfc46d3fb8bdb98b9766e09ae43de771f355af3c6f96dd757180f12fb6f  static/manifest.webmanifest
-e1d6b809396c50d7913099e27650e9c1022dea6bf1f01d36d2dbcbabfdcb5b52  static/sw.js
+b4948dd6ee5948fd0a899a4388c5245b5af673643753ca5296da57d5c21a3f93  static/sw.js
 MANIFESTO
 if (cd "$TMP/src" && sha256sum --quiet -c "$TMP/manifest" > "$TMP/chk" 2>&1); then :; else
   echo "ERRO: arquivos baixados nao conferem:"; head -5 "$TMP/chk"; echo "Nada foi alterado."; exit 1; fi
