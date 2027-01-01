@@ -128,10 +128,16 @@ const T = {
   x: '<path d="M6 6l12 12M18 6L6 18"/>', volta: '<path d="M14.500 5L8 12l6.500 7"/>', dir: '<path d="M9.500 5l6.500 7-6.500 7"/>', mais: '<path d="M12 5v14M5 12h14"/>',
   ajustes: '<path d="M4 7.500h9M18 7.500h2M4 16.500h2M11 16.500h9"/><circle cx="15.500" cy="7.500" r="2.500"/><circle cx="8.500" cy="16.500" r="2.500"/>',
   dormir: '<path d="M19.500 14.200A8 8 0 1 1 9.800 4.500a6.300 6.300 0 0 0 9.700 9.700z"/>',
+  despertador: '<circle cx="12" cy="13" r="7.200"/><path d="M12 9v4.200l2.700 1.700M4.200 6.800 7 4.300M19.800 6.800 17 4.300"/>',
+  cochilo: '<path d="M4.500 11.500h7l-7 8h7M14 4.500h5.500L14 11h5.500"/>',
+  esqueci: '<rect x="4" y="5.500" width="16" height="14.500" rx="3.500"/><path d="M8.500 3.500v4M15.500 3.500v4M12 10.300v6M9 13.300h6"/>',
   jarros: '<path d="M9 3.500h6M10 3.500v4C7 9 4.500 11.500 4.500 15a5.500 5.500 0 0 0 5.500 5.500h4a5.500 5.500 0 0 0 5.500-5.500C19.500 11.500 17 9 14 7.500v-4"/><path d="M12 17.500v-4M12 14.500c0-2 1.500-3 3-3M12 15.500c0-1.500-1.200-2.300-2.500-2.300"/>',
   calendario: '<rect x="4" y="5.500" width="16" height="14.500" rx="3"/><path d="M4 10h16M8.500 3.500v3.500M15.500 3.500v3.500"/>', padroes: '<path d="M5 19.500V13M12 19.500V5M19 19.500v-9.500"/>',
   folha: '<path d="M5 19C4 10 9 4.500 19.500 4.500 20 14 15 19.500 7.500 17.500M5 19c1.500-4.500 4.500-7.500 9-9.500"/>',
 };
 export const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${T[n]}</svg>`;
-export const vibra = (ms) => { try { navigator.vibrate?.(ms); } catch { /* aparelho sem vibracao */ } };
+/* vibracao media em todo botao, link e chave (pedido do Igor). Um lugar so: no clique, e nao ao encostar o dedo, para nao tremer quando a pessoa
+   comeca a rolar a tela em cima de um botao. O rotulo de uma chave repete o clique nela mesma, entao so conta a chave. */
+const MEDIA = 30;
+addEventListener('click', (e) => { if (!e.isTrusted || !e.target.closest?.('button, a[href], input[type=checkbox]')) return; try { navigator.vibrate?.(MEDIA); } catch { /* aparelho sem vibracao */ } }, true);
 export const novoId = () => [...crypto.getRandomValues(new Uint8Array(10))].map((x) => x.toString(16).padStart(2, '0')).join('');

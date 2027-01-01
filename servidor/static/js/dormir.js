@@ -1,5 +1,5 @@
 /* Aba Dormir: terrario, escolha dos ciclos e "Deitei"; tela escura de quem esta deitado; folhas de acordar, de que horas deitar, de noite esquecida e de cochilo. */
-import { $, Mola, S, api, aviso, el, esc, folha, guardarPrefs, ic, novoId, reduz, vibra } from './nucleo.js';
+import { $, Mola, S, api, aviso, el, esc, folha, guardarPrefs, ic, novoId, reduz } from './nucleo.js';
 import { COR_TXT, DIAS_ESQUECIDA, META_BOA, agoraMin, boa, cicloTxt, cor, deitarPara, diaCurto, diaDe, diaTxt, duracao, explica, fim, hora, horaAntes, horaApos, horaCampo, horaNoDia, MARGEM, principais, somaDias, sonoMin, trechos } from './sono.js';
 import { atualizar, deitar, pendentes, registrar } from './estado.js';
 import { ligar as ligarAvisos } from './lembretes.js';
@@ -47,11 +47,11 @@ export function telaDormir(raiz) {
     <div class="previsao" aria-live="polite"></div>
     <label class="chave tela-uso"><span>Usei muito a tela na última hora</span><input type="checkbox" role="switch" ${tela ? 'checked' : ''}></label>
     <button type="button" class="bt forte deitei">Deitei</button>
-    <div class="extras"><button type="button" class="que-horas">Que horas deitar</button><button type="button" class="cochilo">Cochilo</button><button type="button" class="esqueci">Esqueci de registrar</button></div></section></div></div>`;
+    <div class="extras"><button type="button" class="que-horas">${ic('despertador')}<span>Que horas deitar</span></button><button type="button" class="cochilo">${ic('cochilo')}<span>Cochilo</span></button><button type="button" class="esqueci">${ic('esqueci')}<span>Esqueci de registrar</span></button></div></section></div></div>`;
   prever(raiz);
   liga($('.ciclos', raiz), false, (v) => { meta = +v; prever(raiz); });
   $('.tela-uso input', raiz).onchange = (e) => { tela = e.target.checked; };
-  $('.deitei', raiz).onclick = () => { vibra(12); const t = tela; tela = false; deitar('noite', meta, t); };
+  $('.deitei', raiz).onclick = () => { const t = tela; tela = false; deitar('noite', meta, t); };
   $('.cochilo', raiz).onclick = folhaCochilo; $('.esqueci', raiz).onclick = () => folhaEsquecida(); $('.que-horas', raiz).onclick = folhaQueHoras;
   const b = $('.recado button', raiz); if (b) b.onclick = () => (tipo === 'falta' ? folhaEsquecida(s.seq.falta) : tipo === 'ciclo' ? (location.hash = '#/padroes') : tipo === 'resumo' ? (location.hash = '#/resumo/' + qual) : folhaDia(s.hoje));
   $('.vidraria', raiz).onclick = (e) => { const m = e.target.closest('.muda'); if (m) folhaDia(m.dataset.dia); else { const b = e.target.closest('.bicho'); if (b) folhaRaridade(b.dataset.b); } };
@@ -103,14 +103,14 @@ export function telaSono(raiz) {
     if (ag) ag.onclick = () => (noite ? folhaAcordar(false) : fimCochilo(agoraMin()));
     $('.escolher', raiz).onclick = () => folhaAcordar(true);
     const vo = $('.volta', raiz);
-    if (vo) vo.onclick = () => { const em = agoraMin(); vibra(12); registrar('pausa', { id: a.id, em }); aviso('Ciclos recontados.', 'Desfazer', () => registrar('pausa', { id: a.id, em, tira: true })); };
+    if (vo) vo.onclick = () => { const em = agoraMin(); registrar('pausa', { id: a.id, em }); aviso('Ciclos recontados.', 'Desfazer', () => registrar('pausa', { id: a.id, em, tira: true })); };
     $('.desisto', raiz).onclick = () => { const c = { id: novoId(), tipo: a.kind, em: a.bed, meta: a.goal || undefined, tela: !!a.screen, lat: a.lat, ciclo: a.cycle }; registrar('desistir', { id: a.id }); aviso('Registro descartado.', 'Desfazer', () => { registrar('deitar', c); for (const em of ps) registrar('pausa', { id: c.id, em }); }); };
   };
   raiz.dataset.h = ''; pinta(); batida = setInterval(() => { if (!document.hidden) pinta(); }, 5000);
   if (raiz.hidden || abre.alvo === 0) { raiz.hidden = false; abre.ir(1, { resposta: 0.5 }); }
   return true;
 }
-function fimCochilo(t) { const a = S.sono.aberto; vibra(12); registrar('acordar', { id: a.id, em: t }); aviso(`Cochilo de ${duracao(t - a.bed)} registrado.`); }
+function fimCochilo(t) { const a = S.sono.aberto; registrar('acordar', { id: a.id, em: t }); aviso(`Cochilo de ${duracao(t - a.bed)} registrado.`); }
 
 /* ---------------- acordar */
 const campoHora = (nome, id, v) => `<label class="hora-campo"><span>${nome}</span><input type="time" id="${id}" value="${v}" required></label>`;
@@ -127,7 +127,7 @@ function folhaAcordar(escolher) {
     if (escolher) { em = horaApos(a.bed, $('input', c).value); if (em > agoraMin()) { er.textContent = `Entre ${hora(a.bed)}, quando você deitou, e agora não passou por esse horário.`; return; } if (em - a.bed > 960) { er.textContent = 'São mais de 16 horas de sono. Confira o horário.'; return; } }
     if (em <= a.bed) { er.textContent = 'Você acabou de deitar.'; return; }
     if (!noite) { f.fechar(); fimCochilo(em); return; }
-    vibra(12); const antes = retrato(); registrar('acordar', { id: a.id, em, cara: face, velocidade: vel, sonho: $('textarea', c).value.split(/\s+/).join(' ').trim() });
+    const antes = retrato(); registrar('acordar', { id: a.id, em, cara: face, velocidade: vel, sonho: $('textarea', c).value.split(/\s+/).join(' ').trim() });
     resultado(f, c, S.sono.noites.find((n) => n.id === a.id), antes);
   };
 }
@@ -165,7 +165,7 @@ export function folhaEsquecida(dia) {
   c.addEventListener('input', mostra); mostra();
   c.onsubmit = async (e) => {
     e.preventDefault(); const [a, b] = conta(), er = $('.erro', c), bt = $('.bt.forte', c); er.textContent = ''; bt.disabled = true;
-    try { const antes = retrato(); atualizar(await api('POST', '/api/esquecida', { id, tipo: 'noite', deitou: a, acordou: b, meta: alvo, cara: face, velocidade: vel, tela: $('.chave input', c).checked, lat: S.sono.lat, ciclo: S.sono.ciclo })); vibra(12); resultado(f, c, S.sono.noites.find((n) => n.id === id), antes); }
+    try { const antes = retrato(); atualizar(await api('POST', '/api/esquecida', { id, tipo: 'noite', deitou: a, acordou: b, meta: alvo, cara: face, velocidade: vel, tela: $('.chave input', c).checked, lat: S.sono.lat, ciclo: S.sono.ciclo })); resultado(f, c, S.sono.noites.find((n) => n.id === id), antes); }
     catch (x) { er.textContent = x.message; bt.disabled = false; }
   };
 }

@@ -82,3 +82,12 @@ Pedido do Igor: algumas plantas aparecem mais de uma vez, no máximo 3 da mesma 
 **Medido em 6.000 jarros:** 14 a 26 espécies por jarro, em geral 21; completar o compêndio leva perto de 156 noites boas (de 116 a 229 em 8 de cada 10 pessoas). Na 1.5 eram 41. Os 20 jarros mais extremos de 2.700 (11 árvores, ou nenhuma) foram olhados e continuam bonitos, por isso não há limite por grupo.
 
 **NÃO verificado:** fluidez no Moto.
+
+## 01/01/2027 - versão 1.7: atalhos com cara de botão e vibração
+Retorno do Igor com o app já no Moto: "Que horas deitar", "Cochilo" e "Esqueci de registrar" não pareciam clicáveis; e pediu vibração média em cada botão.
+
+- Os três atalhos viraram cartões com ícone. "Ainda não vou dormir", na tela escura, tinha o mesmo defeito e ganhou contorno.
+- **Vibração:** 30 ms em todo botão, link e chave, num lugar só (`nucleo.js`). Vibra ao soltar o toque, e não ao encostar, para não tremer quando a pessoa rola a tela. O navegador só deixa escolher a duração, não a força. iPhone não vibra por site.
+
+**Confirmado por ele:** o serviço está no ar na VM e abre no Moto (tela da aba Dormir, com a aba Jarros).
+**NÃO verificado:** se 30 ms é "média" no Moto.
