@@ -1,9 +1,11 @@
-/* Aba Jarros: os jarros (o atual e os completos) e o compendio (as 40 plantas e as 3 raridades). Tudo sai das noites; nada daqui e gravado. */
-import { $, Mola, S, el, folha } from './nucleo.js';
+/* Aba Jarros: os jarros (o atual e os completos) e o compendio (as 40 plantas e as 3 raridades). Tudo sai das noites; so os favoritos sao gravados,
+   pelo numero do jarro, nas preferencias da pessoa. */
+import { $, Mola, S, el, folha, guardarPrefs, ic, prefs } from './nucleo.js';
 import { dataDe } from './sono.js';
 import { ESPECIES, POR_ID } from './plantas.js';
 import { MAX_PLANTAS, jardins, raridades, retratoDe, retratoPlanta, terrario } from './jardim.js';
 import { folhaDia } from './calendario.js';
+import { folhaImagem } from './imagem.js';
 
 const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const curta = (iso, ano) => { const d = dataDe(iso); return `${d.getDate()} ${MES[d.getMonth()]}${ano ? ` ${d.getFullYear()}` : ''}`; };
@@ -11,7 +13,8 @@ const periodo = (j) => `${curta(j.mudas[0].dia, j.mudas[0].dia.slice(0, 4) !== j
 const CHEIO = { atual: 3, total: 1 };          // guardado fica sempre vicoso
 const GRUPOS = [['alta', 'Altas'], ['media', 'Folhagens'], ['flor', 'Flores'], ['baixa', 'Baixas'], ['rasteira', 'Rasteiras']];
 const VISTAS = [['jarros', 'Jarros'], ['compendio', 'Compêndio']];
-let vista = 'jarros', polegar = null;
+let vista = 'jarros', polegar = null, soFav = false;
+const favoritos = () => prefs().favorites || [];
 const de28 = (n) => `${n} de ${MAX_PLANTAS}`;
 
 export function telaJarros(raiz) {
@@ -33,17 +36,29 @@ export function telaJarros(raiz) {
 function verJarros() {
   const { cheios, mudas } = jardins(S.sono.noites), atual = cheios.length, todos = [...cheios, { mudas, dia: '' }];
   const desenho = (i) => terrario([], i === atual ? S.sono.seq : CHEIO, { etiqueta: false, cheio: todos[i].mudas });
-  const c = el(`<div><div class="prateleiras">${todos.map((j, i) => `<button type="button" data-i="${i}" aria-label="Jarro ${i + 1}, ${i === atual ? `o atual, ${de28(mudas.length)} plantas` : `completo, de ${periodo(j)}`}">${i > atual - 4 ? desenho(i) : '<svg class="terrario" viewBox="0 0 390 356"></svg>'}<span><b>Jarro ${i + 1}</b>${i === atual ? de28(mudas.length) : periodo(j)}</span></button>`).reverse().join('')}${todos.length % 2 ? '<i></i>' : ''}</div>
+  const c = el(`<div><button type="button" class="bt so-fav" aria-pressed="false">${ic('estrela')}<span></span></button><div class="prateleiras">${todos.map((j, i) => `<button type="button" data-i="${i}" aria-label="Jarro ${i + 1}, ${i === atual ? `o atual, ${de28(mudas.length)} plantas` : `completo, de ${periodo(j)}`}">${i > atual - 4 ? desenho(i) : '<svg class="terrario" viewBox="0 0 390 356"></svg>'}<span><b>${ic('estrela')}Jarro ${i + 1}</b>${i === atual ? de28(mudas.length) : periodo(j)}</span></button>`).reverse().join('')}<i></i></div>
     <p class="dica livre">Com ${MAX_PLANTAS} plantas, o jarro fica guardado aqui e começa outro. Noite vermelha só tira planta do jarro atual.</p></div>`);
   const chega = new IntersectionObserver((l) => { for (const x of l) if (x.isIntersecting) { chega.unobserve(x.target); $('svg', x.target).outerHTML = desenho(+x.target.dataset.i); } }, { rootMargin: '500px' });      // um ano sao 13 jarros: os de baixo so sao desenhados quando estao chegando
-  for (const b of c.querySelectorAll('button')) if (+b.dataset.i <= atual - 4) chega.observe(b);
-  $('.prateleiras', c).onclick = (e) => { const b = e.target.closest('button'); if (b) folhaJarro(todos[+b.dataset.i], +b.dataset.i, +b.dataset.i === atual); };
+  const botoes = [...c.querySelectorAll('[data-i]')], filtro = $('.so-fav', c);
+  const arruma = () => {                       // marca os favoritos e, com o filtro ligado, esconde os outros
+    const f = botoes.map((b) => { const sim = +b.dataset.i < atual && favoritos().includes(+b.dataset.i + 1); b.classList.toggle('fav', sim); return sim; }), n = f.filter(Boolean).length;
+    if (!n) soFav = false; filtro.hidden = !n; filtro.setAttribute('aria-pressed', String(soFav)); $('span', filtro).textContent = `Só favoritos (${n})`;
+    botoes.forEach((b, i) => { b.hidden = soFav && !f[i]; }); $('.prateleiras>i', c).hidden = (soFav ? n : todos.length) % 2 === 0;
+  };
+  filtro.onclick = () => { soFav = !soFav; arruma(); }; arruma();
+  for (const b of botoes) if (+b.dataset.i <= atual - 4) chega.observe(b);
+  $('.prateleiras', c).onclick = (e) => { const b = e.target.closest('button'); if (b) folhaJarro(todos[+b.dataset.i], +b.dataset.i, +b.dataset.i === atual, arruma); };
   return c;
 }
-function folhaJarro(j, i, atual) {
+function folhaJarro(j, i, atual, mudou) {
   const txt = atual ? `${de28(j.mudas.length)} plantas.` : `${periodo(j)}.`;
-  const c = el(`<div class="pilha"><div class="vidraria">${terrario([], atual ? S.sono.seq : CHEIO, { etiqueta: false, cheio: j.mudas })}</div><p class="dica centro">${txt}${j.mudas.length ? ' Toque numa planta para saber qual é.' : ' A próxima noite boa planta a primeira.'}</p></div>`);
+  const c = el(`<div class="pilha"><div class="vidraria">${terrario([], atual ? S.sono.seq : CHEIO, { etiqueta: false, cheio: j.mudas })}</div><p class="dica centro">${txt}${j.mudas.length ? ' Toque numa planta para saber qual é.' : ' A próxima noite boa planta a primeira.'}</p>${atual ? '' : `<div class="botoes"><button type="button" class="bt favorito">${ic('estrela')}<span></span></button><button type="button" class="bt foto">${ic('imagem')}<span>Criar imagem</span></button></div>`}</div>`);
   const f = folha({ titulo: `Jarro ${i + 1}`, corpo: c });
+  if (!atual) {
+    const b = $('.favorito', c), pinta = () => { const sim = favoritos().includes(i + 1); b.setAttribute('aria-pressed', String(sim)); $('span', b).textContent = sim ? 'Favorito' : 'Favoritar'; }; pinta();
+    b.onclick = () => { const l = favoritos(); guardarPrefs({ favorites: l.includes(i + 1) ? l.filter((x) => x !== i + 1) : [...l, i + 1].sort((x, y) => x - y) }); pinta(); mudou(); };
+    $('.foto', c).onclick = async () => { await f.fechar(); folhaImagem(j, i + 1, periodo(j)); };
+  }
   c.onclick = async (q) => { const m = q.target.closest('.muda'), p = m && j.mudas.find((x) => x.dia === m.dataset.dia); if (p) { await f.fechar(); folhaPlanta(p.id, p.dia); } };
 }
 

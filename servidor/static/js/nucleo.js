@@ -139,6 +139,8 @@ const T = {
   estresse: '<path d="M13 3.500 6 13.500h5.500L11 20.500l7-10h-5.500z"/>',
   jarros: '<path d="M9 3.500h6M10 3.500v4C7 9 4.500 11.500 4.500 15a5.500 5.500 0 0 0 5.500 5.500h4a5.500 5.500 0 0 0 5.500-5.500C19.500 11.500 17 9 14 7.500v-4"/><path d="M12 17.500v-4M12 14.500c0-2 1.500-3 3-3M12 15.500c0-1.500-1.200-2.300-2.500-2.300"/>',
   calendario: '<rect x="4" y="5.500" width="16" height="14.500" rx="3"/><path d="M4 10h16M8.500 3.500v3.500M15.500 3.500v3.500"/>', padroes: '<path d="M5 19.500V13M12 19.500V5M19 19.500v-9.500"/>',
+  estrela: '<path d="M12 3.800l2.500 5.200 5.700.8-4.100 4 1 5.700L12 16.800l-5.100 2.700 1-5.700-4.100-4 5.700-.8z"/>',
+  imagem: '<rect x="4" y="4.500" width="16" height="15" rx="3"/><circle cx="9" cy="9.800" r="1.600"/><path d="M4.500 17l4.500-4 3.500 3 3-2.800 4.300 3.800"/>',
   folha: '<path d="M5 19C4 10 9 4.500 19.500 4.500 20 14 15 19.500 7.500 17.500M5 19c1.500-4.500 4.500-7.500 9-9.500"/>',
 };
 export const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${T[n]}</svg>`;

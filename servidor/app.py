@@ -311,6 +311,11 @@ def create_app(config=None):
             if not isinstance(j["bed_time"], str) or not avisos.HORA_RE.match(j["bed_time"]):
                 abort(400, "Horário inválido.")
             p["bed_time"] = j["bed_time"]
+        if "favorites" in j:                     # numeros dos jarros completos que a pessoa marcou
+            f = j["favorites"]
+            if not isinstance(f, list) or len(f) > 500 or not all(type(x) is int and 0 < x < 10000 for x in f):
+                abort(400, "Favoritos inválidos.")
+            p["favorites"] = sorted(set(f))
         db().execute("UPDATE users SET prefs=? WHERE id=?", (json.dumps(p), u["id"]))
         db().commit()
         return jsonify(p)

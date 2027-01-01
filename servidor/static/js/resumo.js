@@ -1,10 +1,11 @@
 /* Resumo do mes (contas no servidor, terrario desenhado aqui) e diario de sonhos. */
-import { $, S, api, aviso, el, esc, ic } from './nucleo.js';
+import { $, S, api, aviso, esc, ic } from './nucleo.js';
 import { COR_TXT, diaTxt, duracao, hora, mesTxt, principais, sequencia, somaDias } from './sono.js';
 import { jardins, raridades, terrario } from './jardim.js';
 import { NOMES, cara } from './caras.js';
 import { folhaDia } from './calendario.js';
 import { selo } from './dormir.js';
+import { baixar, compartilhar, emPng, fotografar, noCelular } from './imagem.js';
 
 const doMes = (mes) => mesTxt(+mes.slice(0, 4), +mes.slice(5) - 1), soMes = (mes) => doMes(mes).split(' ')[0];
 const mesAntes = (mes) => somaDias(mes + '-01', -1).slice(0, 7);
@@ -38,27 +39,22 @@ export async function telaResumo(raiz) {
     <h2>Em números</h2><section class="grupo"><dl class="ficha">${li('Noites registradas', r.noites)}${li('Noites boas', r.boas)}${li('Maior sequência do mês', r.seguidas)}${li('Hora média de deitar', relogio(r.deitar))}${li('Como acordou, de 1 a 5', numero(r.nota))}${r.cochilos ? li('Cochilos', r.cochilos) : ''}${r.sonhos ? li('Sonhos anotados', r.sonhos) : ''}${raras.map((x) => li('Raridade nova', x.nome)).join('')}</dl></section>
     <button type="button" class="bt forte guardar">Guardar imagem do terrário</button><p class="dica centro-solto">A imagem leva só o mês, o terrário e o número de noites boas.</p>`;
   $('.melhor', raiz).onclick = () => folhaDia(r.melhor);
-  $('.guardar', raiz).onclick = async (e) => { const b = e.currentTarget; b.disabled = true; try { await guardarImagem($('.terrario', raiz), mes, r.boas); } catch (x) { if (x.name !== 'AbortError') aviso('Não consegui montar a imagem neste navegador.'); } finally { b.disabled = false; } };
+  $('.guardar', raiz).onclick = async (e) => { const b = e.currentTarget; b.disabled = true; try { await guardarImagem($('.terrario', raiz), mes, r.boas); } catch { aviso('Não consegui montar a imagem neste navegador.'); } finally { b.disabled = false; } };
 }
 
-/* leva o desenho da pagina para uma foto: cada peca recebe a cor ja calculada, porque a foto nao enxerga o estilo do app */
-const PECAS = ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'opacity', 'filter', 'font-size', 'font-weight', 'letter-spacing', 'text-anchor', 'stop-color', 'stop-opacity'];
+/* imagem do mes: terrario, mes e noites boas, nas cores do tema */
 export async function pintar(svg, mes, boas) {
-  const c = svg.cloneNode(true), a = [svg, ...svg.querySelectorAll('*')], b = [c, ...c.querySelectorAll('*')];
-  a.forEach((x, i) => { const e = getComputedStyle(x); b[i].setAttribute('style', PECAS.map((p) => `${p}:${e.getPropertyValue(p)}`).join(';') + (x.tagName === 'text' ? ';font-family:system-ui,sans-serif' : '')); });
-  c.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); c.setAttribute('width', 1560); c.setAttribute('height', 1424);
-  const foto = new Image(); foto.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(c)); await foto.decode();
+  const foto = await fotografar(svg, 1560, 1424);
   const q = document.createElement('canvas'), g = q.getContext('2d'), cor = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim(); q.width = 1080; q.height = 1350;
   g.fillStyle = cor('--fundo'); g.fillRect(0, 0, 1080, 1350); g.drawImage(foto, 60, 90, 960, 876);
   const t = doMes(mes), fonte = getComputedStyle(document.body).fontFamily; g.textAlign = 'center';
   g.fillStyle = cor('--texto'); g.font = `740 84px ${fonte}`; g.fillText(t[0].toUpperCase() + t.slice(1), 540, 1120, 960);
   g.fillStyle = cor('--texto2'); g.font = `500 44px ${fonte}`; g.fillText(`${boas} ${boas === 1 ? 'noite boa' : 'noites boas'}`, 540, 1194); g.font = `600 32px ${fonte}`; g.fillText('Sleeptarium', 540, 1290);
-  return new Promise((ok, nao) => q.toBlob((x) => (x ? ok(x) : nao(new Error('sem imagem'))), 'image/png'));
+  return emPng(q);
 }
 async function guardarImagem(svg, mes, boas) {
   const arq = new File([await pintar(svg, mes, boas)], `terrario-${mes}.png`, { type: 'image/png' });
-  if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [arq] })) { await navigator.share({ files: [arq] }); return; }
-  const a = el(`<a download="${arq.name}"></a>`); a.href = URL.createObjectURL(arq); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); aviso('Imagem guardada nos downloads.');
+  if (noCelular(arq)) await compartilhar(arq); else baixar(arq);
 }
 
 /* ---------------- diario de sonhos: so a propria pessoa ve */

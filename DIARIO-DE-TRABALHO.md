@@ -112,3 +112,14 @@ Pedido do Igor: refazer a terra, as pedras e a grama do terrário, mais bonitas,
 - O gramado perde o viço junto com as plantas, como antes.
 
 **NÃO verificado:** fluidez no Moto.
+
+## 01/01/2027 - versão 1.10: jarros favoritos e imagem do jarro
+Pedido do Igor: marcar terrários finalizados como favoritos e exportar a imagem deles com fundos legais.
+
+- **Favoritos:** estrela na folha do jarro completo e na prateleira; com ao menos um, aparece o filtro "Só favoritos". Fica guardado na conta (`prefs.favorites`), pelo número do jarro, que não muda. Funciona sem internet, como as outras preferências.
+- **Imagem:** "Criar imagem" na mesma folha. Oito fundos desenhados por código (serra, noite, poente, janela, mata, nuvens, estampa, liso) e três formatos: retrato 1080x1350, quadrado 1080x1080 e papel de parede 1080x2400. O número e as datas podem ser desligados. "Guardar" baixa o PNG; "Compartilhar" aparece no celular.
+- O vidro segue o fundo (dia ou noite), e não o tema do app.
+- **Defeito antigo corrigido:** no computador, "Guardar imagem do terrário" (resumo do mês, desde a 1.4) dizia que tinha guardado, mas não baixava nada. O link era criado dentro de um `<template>`, onde o clique não vale. O teste agora espera o arquivo chegar.
+- Montar o papel de parede leva até 0,7 s num aparelho seis vezes mais lento que o do teste.
+
+**NÃO verificado:** guardar e compartilhar no Moto.

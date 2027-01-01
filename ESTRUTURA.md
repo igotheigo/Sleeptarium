@@ -13,7 +13,9 @@
 - `dormir.js` - aba Dormir, tela de quem está deitado, folhas de acordar, noite esquecida e cochilo
 - `habitos.js` - "Como foi o dia?": a linha, o painel e a marca guardada no aparelho até deitar
 - `lembretes.js` - permissão e inscrição do aparelho nos avisos
-- `jarros.js` - aba Jarros: o atual, os completos, e o compêndio (40 plantas e 3 raridades)
+- `jarros.js` - aba Jarros: o atual, os completos, e o compêndio (40 plantas e 3 raridades); favoritos
+- `imagem.js` - transforma desenho em PNG, guarda ou compartilha; folha "Imagem do jarro" (fundo, formato, texto)
+- `fundos.js` - os oito cenários (serra, noite, poente, janela, mata, nuvens, estampa, liso) e os três formatos
 - `resumo.js` - resumo do mês, imagem do terrário e diário de sonhos
 - `calendario.js` - mês que desliza e a folha de um dia
 - `padroes.js` - achados e gráficos

@@ -124,6 +124,8 @@ ver("ajuste do ciclo", p(adm, "/api/ajuste", {"ciclo": 100}).json["sono"]["ciclo
 ver("as noites antigas nao mudam de cor", adm.get("/api/state", headers=H).json["sono"]["noites"][2]["cor"] == "verde")
 pf = lambda j: adm.patch("/api/me/prefs", json=j, headers=H)  # noqa: E731
 ver("preferencias", pf({"theme": "preto", "reduce_motion": True}).json == {"theme": "preto", "reduce_motion": True} and pf({"theme": "roxo"}).status_code == 400)
+ver("jarros favoritos: guarda sem repetir, em ordem, e so de quem marcou", pf({"favorites": [3, 1, 3]}).json["favorites"] == [1, 3] and adm.get("/api/state", headers=H).json["user"]["prefs"]["favorites"] == [1, 3] and pf({"theme": "preto"}).json["favorites"] == [1, 3])
+ver("favoritos errados: recusa", [pf({"favorites": x}).status_code for x in ("1", [0], [-1], ["1"], [True], [1.5], [10000], [[1]], None, list(range(1, 502)))] == [400] * 10 and pf({"favorites": []}).json["favorites"] == [])
 r = adm.get("/api/me/noites.csv", headers=H)
 ver("planilha das minhas noites", r.status_code == 200 and r.data.decode("utf-8-sig").count("\n") == 7 and "2027-01-11;noite;2027-01-10 23:00;2027-01-11 06:40;5;5;verde;4;demorei;sim;nao" in r.data.decode(), r.data.decode())
 ver("trocar a senha derruba os outros aparelhos", p(adm, "/api/me/password", {"old": "errada", "new": "outra123"}).status_code == 400 and p(adm, "/api/me/password", {"old": "segredo1", "new": "outra123"}).status_code == 200 and adm.get("/api/state", headers=H).json["user"] is not None)
