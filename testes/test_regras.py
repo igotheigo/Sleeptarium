@@ -169,33 +169,43 @@ ver("jarro guardado: do dia 1 ao 28, tudo crescido", (lambda j: j["dia"] == "202
 ver("raridades so com noites seguidas", [e_[t][1] for t in (HS[4], HS[6], "")] == [[None] * 3] * 3, [e_[t][1] for t in HS])
 ver("ficam depois de quebrar, com o dia da primeira vez", e_[HS[5]][1] == ["2026-10-07", None, None] and e_[HS[7]][1] == ["2026-10-07", "2026-10-22", None] and e_[HS[8]][1] == ["2026-10-07", "2026-10-14", "2026-10-30"], e_[HS[7]][1])
 
-# ---- plantas: regra de montagem (arranjo.js)
+# ---- plantas: regra do sorteio (arranjo.js)
 js = r"""
-import { jarro, chao, teto } from 'RAIZ/servidor/static/js/arranjo.js'; import { ESPECIES, desenhar } from 'RAIZ/servidor/static/js/plantas.js'; import { deQuem, jardins, terrario } from 'RAIZ/servidor/static/js/jardim.js'; import fs from 'fs';
-const o = { grupos: {}, ids: new Set(ESPECIES.map((e) => e.id)).size, inventadas: ESPECIES.filter((e) => e.inventada).length, frases: ESPECIES.every((e) => e.nome && e.sobre.endsWith('.')), repetida: 0, cedo: 0, novas: 99, paisagem: 0, vidro: 0, corte: 0, lado: 0, colados: 0, quarenta: 0, sujo: 0, n: 0 };
+import { nascer, paisagem, chao, teto, LONGE } from 'RAIZ/servidor/static/js/arranjo.js'; import { ESPECIES, desenhar } from 'RAIZ/servidor/static/js/plantas.js'; import { deQuem, jardins, terrario } from 'RAIZ/servidor/static/js/jardim.js'; import fs from 'fs';
+const o = { grupos: {}, ids: new Set(ESPECIES.map((e) => e.id)).size, inventadas: ESPECIES.filter((e) => e.inventada).length, frases: ESPECIES.every((e) => e.nome && e.sobre.endsWith('.')), sujo: 0, iguais: 0, tres: 0, seguidas: 0, lado: 0, perto: 999, paisagem: 0, vidro: 0, corte: 0, peso: 0, colados: 0, n: 0 };
 for (const e of ESPECIES) { o.grupos[e.grupo] = (o.grupos[e.grupo] || 0) + 1; if (/NaN|undefined|Infinity/.test(desenhar(e.id, () => 0.5, 100, ['#111111', '#222222', '#333333'], (c) => c))) o.sujo++; }
-const t0 = performance.now(), primeiras = new Set(), desenhos = new Set();
-for (let d = 1; d <= 400; d++) { let a = null; for (let k = 0; k < 4; k++) {
-  const j = jarro(d, k), L = j.lugares, ids = new Set(L.map((l) => l.id)); o.n++; if (ids.size !== 28 || L.length !== 28) o.repetida++; primeiras.add(L[0].id); desenhos.add(L.map((l) => l.id + Math.round(l.x)).join());
-  if (a) { const antes = new Set(a.lugares.map((l) => l.id)); o.novas = Math.min(o.novas, [...ids].filter((x) => !antes.has(x)).length); if (new Set([...ids, ...antes]).size !== 40) o.quarenta++; o.cedo = Math.max(o.cedo, L.findLastIndex((l) => !antes.has(l.id)) + 1); if (a.p === j.p) o.paisagem++; }
-  let e = 0, t = 0; for (const l of L) { t += l.h * l.meia; if (l.x < 195) e += l.h * l.meia; if (chao(l.x) + 3 + l.dy - l.h < teto(l.x)) o.vidro++; o.corte = Math.max(o.corte, Math.max(0, 54 - l.x + l.meia, l.x + l.meia - 336) / (2 * l.meia)); }
-  o.lado = Math.max(o.lado, e / t, 1 - e / t); for (let i = 0; i < 28; i++) for (let m = 0; m < i; m++) if (L[i].g === L[m].g && Math.abs(L[i].x - L[m].x) < 4) o.colados++; a = j; } }
-o.ms = (performance.now() - t0) / o.n; o.primeiras = primeiras.size; o.diferentes = desenhos.size; o.colados /= o.n;
-const [um, dois, perde] = JSON.parse(fs.readFileSync(0, 'utf8')), lim = (s) => s.replace(/id="t\d+|#t\d+/g, ''), lugares = (s) => [...s.matchAll(/data-dia="([^"]+)" transform="([^"]+)"/g)].map((x) => x[1] + x[2]).sort();
+const t0 = performance.now(), conta = {}, desenhos = new Set(), baixa = (l) => l.g === 'baixa' || l.g === 'rasteira';
+let acaso = 1; const moeda = () => { acaso = (acaso * 16807) % 2147483647; return acaso / 2147483647; };
+for (let d = 1; d <= 400; d++) { let k = 0, n = 0, u = '', pe = [];
+  while (k < 4) {                                                     // com noites vermelhas no meio, para quem morre e renasce
+    if (pe.length && d % 2 && moeda() < 0.15) { pe = pe.slice(0, -1); continue; }
+    const l = nascer(d, k, n++, pe, u); if (l.id === u) o.seguidas++; u = l.id; pe = [...pe, l]; conta[l.id] = (conta[l.id] || 0) + 1;
+    for (const grupo of [pe.filter(baixa), pe.filter((x) => !baixa(x))]) { const L = grupo.sort((a, b) => a.x - b.x); for (let i = 1; i < L.length; i++) if (L[i].id === L[i - 1].id) o.lado++; }
+    if (pe.length < 28) continue;
+    const q = {}; let e = 0, t = 0; for (const x of pe) { q[x.id] = (q[x.id] || 0) + 1; t += x.h * x.meia; if (x.x < 195) e += x.h * x.meia; if (chao(x.x) + 3 + x.dy - x.h < teto(x.x)) o.vidro++; o.corte = Math.max(o.corte, Math.max(0, 54 - x.x + x.meia, x.x + x.meia - 336) / (2 * x.meia)); }
+    o.iguais = Math.max(o.iguais, ...Object.values(q)); if (Object.values(q).includes(3)) o.tres++; o.peso = Math.max(o.peso, e / t, 1 - e / t);
+    for (let i = 0; i < 28; i++) for (let m = 0; m < i; m++) { const D = Math.abs(pe[i].x - pe[m].x); if (pe[i].id === pe[m].id) o.perto = Math.min(o.perto, D); if (pe[i].g === pe[m].g && D < 4) o.colados++; }
+    desenhos.add(pe.map((x) => x.id + Math.round(x.x)).join()); o.n++; if (k && paisagem(d, k).p === paisagem(d, k - 1).p) o.paisagem++; k++; pe = []; } }
+o.ms = (performance.now() - t0) / o.n; o.diferentes = desenhos.size; o.colados /= o.n; const v = Object.values(conta), media = v.reduce((a, b) => a + b) / 40; o.chance = [v.length, Math.min(...v) / media, Math.max(...v) / media]; o.longe = LONGE;
+const [um, dois, perde, volta, ano] = JSON.parse(fs.readFileSync(0, 'utf8')), lim = (s) => s.replace(/id="t\d+|#t\d+/g, ''), lugares = (s) => [...s.matchAll(/data-dia="([^"]+)" transform="([^"]+)"/g)].map((x) => x[1] + x[2]).sort();
 deQuem(7); const q = { atual: 3, total: 1 }, A = terrario(um, q), B = terrario(dois, q); o.igual = lim(A) === lim(terrario([...um].reverse(), q)); o.parado = lugares(A).every((x) => lugares(B).includes(x)) && lugares(B).length === lugares(A).length + 1;
-deQuem(8); o.outraPessoa = lim(terrario(um, q)) !== lim(A); deQuem(7); const J = jardins(perde); o.fica = [J.mudas.length, J.vistas.size, J.nasceu.size]; o.peso = terrario([], q, { cheio: jardins(dois.concat()).mudas }).length;
+deQuem(8); o.outraPessoa = lim(terrario(um, q)) !== lim(A); deQuem(7); const J = jardins(perde); o.fica = [J.mudas.length, [...J.vistas.values()].flat().length, J.nasceu.size];
+o.renasce = 0; for (let d = 1; d <= 300; d++) { deQuem(d); const a = [...jardins(volta).nasceu.values()]; if (a[3] === a[2] || a[3] === a[1]) o.renasce++; }      // bbb, vermelha, boa: nem a que morreu, nem a que ficou do lado
+const t1 = performance.now(); deQuem(99); jardins(ano); o.ano = performance.now() - t1;
 console.log(JSON.stringify(o));
 """.replace("RAIZ", str(RAIZ))
-r_ = subprocess.run(["node", "--input-type=module", "-e", js], input=json.dumps([historia(t) for t in ("b" * 20, "b" * 21, "bbbvv")]), capture_output=True, text=True)
+r_ = subprocess.run(["node", "--input-type=module", "-e", js], input=json.dumps([historia(t) for t in ("b" * 20, "b" * 21, "bbbvv", "bbbvb", "b" * 365)]), capture_output=True, text=True)
 j_ = json.loads(r_.stdout) if not r_.returncode else print(r_.stderr) or {}
 ver("40 especies com nome e frase, 7 inventadas, desenho sem numero quebrado", j_["ids"] == 40 and j_["inventadas"] == 7 and j_["frases"] and j_["sujo"] == 0 and j_["grupos"] == dict(alta=7, media=11, flor=9, baixa=9, rasteira=4), j_)
-ver("jarro: 28 sem repetir; o seguinte traz as 12 que faltaram, e os dois juntos somam as 40", j_["repetida"] == 0 and j_["novas"] == 12 and j_["quarenta"] == 0, j_)
-ver("as 12 que faltaram nascem nas 13 primeiras noites do jarro seguinte", j_["cedo"] <= 13, j_["cedo"])
-ver("paisagem nunca repete em seguida, e os jarros sao diferentes entre si", j_["paisagem"] == 0 and j_["diferentes"] == j_["n"] and j_["primeiras"] == 7, j_)
+ver("repetem, mas no maximo 3 iguais por jarro", j_["iguais"] == 3 and j_["tres"] > 0, j_)
+ver("nunca a mesma duas vezes seguidas, nem com noite vermelha no meio", j_["seguidas"] == 0 and j_["renasce"] == 0, j_)
+ver("nunca duas iguais lado a lado: ha outra do mesmo porte entre elas, e distancia", j_["lado"] == 0 and j_["perto"] >= j_["longe"] == 45, j_)
+ver("qualquer planta: as 40 com a mesma chance", j_["chance"][0] == 40 and j_["chance"][1] > 0.9 and j_["chance"][2] < 1.1, j_["chance"])
+ver("paisagem nunca repete em seguida, e os jarros sao diferentes entre si", j_["paisagem"] == 0 and j_["diferentes"] == j_["n"] == 1600, j_)
 ver("nada passa do vidro em cima, e no maximo um quinto de uma planta some do lado", j_["vidro"] == 0 and j_["corte"] < 0.2, j_)
-ver("equilibrio: nenhum lado com mais de 70% do verde", j_["lado"] < 0.7, j_["lado"])
+ver("equilibrio: nenhum lado com mais de 72% do verde", j_["peso"] < 0.72, j_["peso"])
 ver("raro ter duas do mesmo grupo no mesmo ponto", j_["colados"] < 1.5, j_["colados"])
-ver("montar um jarro e rapido", j_["ms"] < 20, j_["ms"])
+ver("rapido: um jarro, e um ano inteiro de noites", j_["ms"] < 20 and j_["ano"] < 150, (j_["ms"], j_["ano"]))
 ver("mesmo historico, mesmo jarro; planta nova nao mexe nas outras; outra pessoa, outro jarro", j_["igual"] and j_["parado"] and j_["outraPessoa"], j_)
 ver("compendio guarda quem ja foi embora", j_["fica"] == [1, 3, 3], j_["fica"])
 

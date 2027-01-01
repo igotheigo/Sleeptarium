@@ -567,7 +567,8 @@ with sync_playwright() as pw:
     pe.click("[data-v=compendio]")
     anda(pe)
     txt = pe.inner_text("#jarros")
-    ver("compendio: 6 das 40, o resto em sombra", "6 de 40 plantas" in txt and pe.locator(".placas [data-p]").count() == 6 and pe.locator(".placas div .sombra").count() == 34 and pe.locator("[data-r] .sombra").count() == 3 and "0 de 3" in txt, txt)
+    tem = pe.locator(".placas [data-p]").count()          # 6 noites boas: podem repetir
+    ver("compendio: as que nasceram, o resto em sombra", "%d de 40 plantas" % tem in txt and 3 <= tem <= 6 and pe.locator(".placas div .sombra").count() == 40 - tem and pe.locator("[data-r] .sombra").count() == 3 and "0 de 3" in txt, txt)
     foto(pe, "15b-compendio")
     pe.click("[data-r=caracol]")
     anda(pe)
@@ -593,7 +594,7 @@ with sync_playwright() as pw:
     anda(pe)
     txt = noite_boa(pe, "2027-03-11")
     ver("setima noite: chega o caracol", "Nasceu uma muda" in txt and "Caracol" in txt and "chegou para ficar" in txt and pe.locator(".veio.raridade").count() == 1, txt)
-    ver("e mostra a planta que nasceu", "Nova no compêndio: 7 de 40." in txt and pe.locator(".muda-nova .raro").count() == 1, txt)
+    ver("e mostra a planta que nasceu", ("Nova no compêndio: %d de 40." % (tem + 1) in txt or "Nova no" not in txt) and pe.locator(".muda-nova .raro").count() == 1, txt)
     foto(pe, "16-caracol")
     pe.click(".resultado .bt")
     anda(pe, 4000)
@@ -604,7 +605,7 @@ with sync_playwright() as pw:
 
     pc = pessoa("cleo", "b" * 27, "2027-03-20", "2027-03-20 23:00")
     txt = noite_boa(pc, "2027-03-21")
-    ver("28a planta: completa o jarro", "Jarro completo: as 28 plantas estão guardadas em Jarros" in txt and "28 de 40" in txt and "foi embora" not in txt and "São 28 noites seguidas" in txt, txt)
+    ver("28a planta: completa o jarro", "Jarro completo: as 28 plantas estão guardadas em Jarros" in txt and pc.locator(".muda-nova .raro").count() == 1 and "foi embora" not in txt and "São 28 noites seguidas" in txt, txt)
     pc.click(".resultado .bt")
     anda(pc, 500)
     ver("o cheio aparece e da lugar ao novo", pc.locator(".saindo .muda").count() == 28)

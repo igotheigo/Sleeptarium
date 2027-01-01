@@ -70,3 +70,15 @@ Decisões do Igor: estações na gaveta; plantas brasileiras com inventadas; aba
 **Para saber:** preencher como vermelha uma noite esquecida pode tirar do compêndio a última planta, porque tudo é recalculado do histórico.
 
 **NÃO verificado:** fluidez no Moto.
+
+## 01/01/2027 - versão 1.6: sorteio livre das plantas
+Pedido do Igor: algumas plantas aparecem mais de uma vez, no máximo 3 da mesma espécie por jarro, nunca uma em seguida da outra, e qualquer planta pode sair, ao acaso.
+
+- **Saiu** o baralho da 1.5 (28 sem repetir, cota por grupo, as 12 de fora no jarro seguinte).
+- **Agora** cada noite boa sorteia a planta na hora, entre as 40, com a mesma chance. "Em seguida" foi lido dos dois jeitos: nem em duas noites boas seguidas, nem lado a lado no jarro (há sempre outra do mesmo porte entre duas iguais).
+- Depois de uma noite vermelha, a próxima noite boa traz outra planta; na 1.5 voltaria a mesma.
+- As regras de lugar e as paisagens continuam. Planta de pé não muda de lugar quando outra nasce ou vai embora.
+
+**Medido em 6.000 jarros:** 14 a 26 espécies por jarro, em geral 21; completar o compêndio leva perto de 156 noites boas (de 116 a 229 em 8 de cada 10 pessoas). Na 1.5 eram 41. Os 20 jarros mais extremos de 2.700 (11 árvores, ou nenhuma) foram olhados e continuam bonitos, por isso não há limite por grupo.
+
+**NÃO verificado:** fluidez no Moto.

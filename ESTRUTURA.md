@@ -17,7 +17,7 @@
 - `calendario.js` - mês que desliza e a folha de um dia
 - `padroes.js` - achados e gráficos
 - `plantas.js` - o desenho, o nome e a frase das 40 espécies
-- `arranjo.js` - quais plantas cada jarro tem e onde ficam (sorteio repetível com regra)
+- `arranjo.js` - que planta nasce em cada noite boa e onde fica (sorteio repetível com regra)
 - `jardim.js` / `caras.js` - terrário, raridades e as cinco carinhas
 - `ajustes.js` - entrar, ajustes, contas
 

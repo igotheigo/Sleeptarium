@@ -1,7 +1,7 @@
 /* O terrario: um jarro fechado. Noite boa (verde com 4 ou 5 ciclos) planta uma muda; noite vermelha leva embora a ultima que nasceu.
    Amarela, verde de 1 a 3 ciclos e dia sem registro nao dao nem tiram. Com 28 o jarro e guardado e comeca outro. Quais plantas e onde: arranjo.js; os desenhos: plantas.js. Os vaga-lumes sao a sequencia: um por noite seguida. */
 import { boa, cor, principais, somaDias } from './sono.js';
-import { MAX_PLANTAS, chao, especie, jarro, sorte } from './arranjo.js';
+import { MAX_PLANTAS, chao, nascer, sorte } from './arranjo.js';
 import { desenhar, lente, n1 as f } from './plantas.js';
 export { MAX_PLANTAS };
 /* de quem e o jardim: entra na semente, para cada pessoa ter jarros diferentes. estado.js avisa quando alguem entra */
@@ -16,24 +16,24 @@ const mistura = (c, k) => { if (!k) return c; const a = parseInt(c.slice(1), 16)
 export function retratoPlanta(e, oculta) { const l = Math.max(112, 100 * e.larg + 12), a = 50 + l / 2; return `<svg class="raro ${oculta ? 'sombra' : ''}" viewBox="${f(-l / 2)} ${f(-a)} ${f(l)} ${f(l)}" aria-hidden="true">${desenhar(e.id, sorte('retrato ' + e.id), 100, V[0], (c) => c)}</svg>`; }
 
 /* percorre as noites e devolve os jarros completos (guardados, ninguem tira mais nada deles), as mudas do atual e o que ja nasceu.
-   Muda: da mais velha para a mais nova. idade = noites boas desde que nasceu (cresce com elas).
+   Muda: da mais velha para a mais nova; l = lugar e desenho dela (arranjo.js). idade = noites boas desde que nasceu (cresce com elas).
    vistas = compendio: especie -> dias em que nasceu, mesmo que tenha ido embora. nasceu = dia -> especie */
 export function jardins(noites) {
-  const cheios = [], vistas = new Map(), nasceu = new Map(); let mudas = [];
+  const cheios = [], vistas = new Map(), nasceu = new Map(); let mudas = [], pe = [], ultima = '';
   for (const n of [...principais(noites).values()].sort((a, b) => (a.day < b.day ? -1 : 1))) {
     if (boa(n)) {
-      const k = cheios.length, i = mudas.length, { id } = especie(dono, k, i);
+      const k = cheios.length, i = mudas.length, l = nascer(dono, k, nasceu.size, pe, ultima), { id } = l; ultima = id; pe = [...pe, l];
       if (!vistas.has(id)) vistas.set(id, []); vistas.get(id).push(n.day); nasceu.set(n.day, id);
-      for (const p of mudas) p.idade++; mudas.push({ dia: n.day, k, i, idade: 0, id });
-      if (mudas.length === MAX_PLANTAS) { cheios.push({ dia: n.day, mudas: mudas.map((p) => ({ ...p, idade: 7 })) }); mudas = []; }
-    } else if (cor(n) === 'vermelho') mudas.pop();
+      for (const p of mudas) p.idade++; mudas.push({ dia: n.day, i, idade: 0, id, l });
+      if (mudas.length === MAX_PLANTAS) { cheios.push({ dia: n.day, mudas: mudas.map((p) => ({ ...p, idade: 7 })) }); mudas = []; pe = []; }
+    } else if (cor(n) === 'vermelho') { mudas.pop(); pe = pe.slice(0, -1); }
   }
   return { cheios, mudas, vistas, nasceu };
 }
 export const plantas = (noites) => jardins(noites).mudas;
-function muda({ dia, k, i, idade }) {
-  const l = jarro(dono, k).lugares[i], y = chao(l.x) + 3 + l.dy, h = l.h * (0.62 + 0.38 * Math.min(1, idade / 7)), q = FUNDO[l.g];
-  return { y, html: `<g class="muda" data-dia="${dia}" transform="translate(${f(l.x)} ${f(y)})"><g class="cresce"><g transform="rotate(${f(l.deita)}) scale(${l.vira} 1)">${desenhar(l.id, sorte(`${dono}:${k}:${i}`), h, V[l.tom].map((c) => mistura(c, q)), (c) => mistura(c, q * 0.7))}</g></g></g>` };
+function muda({ dia, l, idade }) {
+  const y = chao(l.x) + 3 + l.dy, h = l.h * (0.62 + 0.38 * Math.min(1, idade / 7)), q = FUNDO[l.g];
+  return { y, html: `<g class="muda" data-dia="${dia}" transform="translate(${f(l.x)} ${f(y)})"><g class="cresce"><g transform="rotate(${f(l.deita)}) scale(${l.vira} 1)">${desenhar(l.id, sorte(`${dono}:${l.n}`), h, V[l.tom].map((c) => mistura(c, q)), (c) => mistura(c, q * 0.7))}</g></g></g>` };
 }
 const VIDRO = 'M163 40V64C163 86 149 94 128 106 79 134 52 170 52 218 52 288 92 334 146 338H244C298 334 338 288 338 218 338 170 311 134 262 106 241 94 227 86 227 64V40z';
 const seixos = (() => { const r = sorte('seixos'); let s = ''; for (let i = 0; i < 46; i++) s += `<ellipse cx="${f(78 + r() * 234)}" cy="${f(318 + r() * 17)}" rx="${f(6 + r() * 6)}" ry="${f(4 + r() * 3)}" fill="${['#9a9182', '#b5ab99', '#7f786c', '#c9bfab'][Math.floor(r() * 4)]}"/>`; return s; })();
