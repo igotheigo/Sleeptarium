@@ -153,6 +153,20 @@ pz("2027-01-14 04:00", 62)
 r = p(adm, "/api/acordar", {"id": i(62), "em": mi("2027-01-14 03:00"), "cara": 2}).json["sono"]["noites"][-1]
 ver("levantou antes da ultima volta: ela cai", r["pausas"] == [mi("2027-01-14 02:00")], r)
 
+# ---- sonhos e resumo
+m.agora("2027-01-14 05:10")
+p(adm, "/api/deitar", {"id": i(64), "em": mi("2027-01-14 05:10"), "meta": 1, "lat": 15, "ciclo": 90})
+m.agora("2027-01-14 07:00")
+s_ = lambda v: p(adm, "/api/acordar", {"id": i(64), "em": mi("2027-01-14 07:00"), "cara": 3, "sonho": v})  # noqa: E731
+ver("sonho grande ou torto: recusa sem fechar a noite", s_("x" * 501).status_code == 400 and s_(5).status_code == 400 and adm.get("/api/state", headers=H).json["sono"]["aberto"] is not None)
+r = s_("  =voei   sobre\no <b>mar</b> ")
+ver("sonho guardado numa linha", r.json["sono"]["noites"][-1]["dream"] == "=voei sobre o <b>mar</b>", r.json["sono"]["noites"][-1])
+ver("sonho tambem nao muda depois", s_("outro").json["sono"]["noites"][-1]["dream"] == "=voei sobre o <b>mar</b>")
+ver("na planilha o sonho nao vira formula", ";'=voei sobre" in adm.get("/api/me/noites.csv", headers=H).data.decode())
+r = adm.get("/api/resumo/2027-01")
+ver("resumo do mes", r.status_code == 200 and r.json["sonhos"] == 1 and r.json["noites"] == 6, r.json)
+ver("resumo: mes torto, vazio e sem entrar", [c_.get("/api/resumo/" + x).status_code for c_, x in ((adm, "2027-13"), (adm, "2020-01"), (m.cli(), "2027-01"))] == [400, 404, 401])
+
 # ---- lembretes
 saiu = []
 m.app.config["ENVIAR"] = lambda d, tipo, chave: saiu.append((d["endpoint"][-2:], tipo)) or ("morto" if d["endpoint"].endswith("zz") else "ok")
@@ -240,6 +254,33 @@ codigo[0] = 500
 ver("correio com problema nao apaga o aparelho", avisos.enviar(dest, "acordar", pem) == "falhou" and avisos.enviar(dict(dest, endpoint="http://127.0.0.1:1/"), "acordar", pem) == "falhou")
 sv.shutdown()
 
+# ---- copia de seguranca
+import copias  # noqa: E402
+mc = Mundo("2027-03-01 10:00")
+cc = mc.cli()
+p(cc, "/api/setup", {"username": "igor", "password": "segredo1"})
+mc.historia(1, "bbb", "2027-03-01")
+ver("uma por dia", mc.app.copia_do_dia() is True and mc.app.copia_do_dia() is False and [d for d, _ in copias.lista(mc.dir)] == ["2027-03-01"])
+ver("so o dono le", stat.S_IMODE(copias.lista(mc.dir)[0][1].stat().st_mode) == 0o600 and stat.S_IMODE((mc.dir / "copias").stat().st_mode) == 0o700)
+ver("o ADM ve se esta em dia, e nenhum caminho leva a ela", cc.get("/api/admin/users").json["copia"] == {"dia": "2027-03-01", "quantas": 1} and cc.get("/copias/sleeptarium-2027-03-01.db").status_code == 404)
+for k in range(40):
+    mc.t += 86400
+    mc.app.copia_do_dia()
+l_ = copias.lista(mc.dir)
+ver("guarda 30", len(l_) == 30 and l_[0][0] == "2027-04-10" and l_[-1][0] == "2027-03-12" and not list((mc.dir / "copias").glob("*-wal")), l_[:2])
+con = A.sqlite3.connect(str(mc.dir / "sleeptarium.db"))
+con.execute("DELETE FROM sleeps")
+con.commit()
+con.close()
+cli_ = lambda *a: subprocess.run([sys.executable, str(RAIZ / "servidor/app.py"), *a], env={"SL_DATA": str(mc.dir), "PATH": "/usr/bin"}, capture_output=True, text=True)  # noqa: E731
+ver("lista no terminal", cli_("--copias").stdout.count("\n") == 30)
+ver("dia sem copia: nao mexe", cli_("--restaurar", "2020-01-01").returncode == 1 and cc.get("/api/state", headers=H).json["sono"]["noites"] == [])
+r = cli_("--restaurar", "2027-04-01")
+ver("restaura com o servico no ar", r.returncode == 0 and "Pronto" in r.stdout and len(cc.get("/api/state", headers=H).json["sono"]["noites"]) == 3, r.stdout + r.stderr)
+ver("e guarda o que havia antes", (mc.dir / "copias/sleeptarium-2027-04-01-antes.db").exists() and len(copias.lista(mc.dir)) == 30)
+l_[0][1].write_bytes(b"lixo" * 500)
+ver("copia estragada: recusa", "Nada foi alterado" in cli_("--restaurar", l_[0][0]).stdout and len(cc.get("/api/state", headers=H).json["sono"]["noites"]) == 3)
+
 # ---- quem ja tem a versao 1 instalada
 import tempfile  # noqa: E402
 velha = Path(tempfile.mkdtemp())
@@ -255,7 +296,8 @@ c.close()
 for volta in range(2):
     va = A.create_app({"DATA": str(velha), "AGORA": lambda: mi("2027-01-11 06:40") * 60.0}).test_client()
 r = p(va, "/api/login", {"username": "igor", "password": "segredo1"}).json["sono"]
-ver("banco da versao 1 segue inteiro, com a noite em andamento", r["noites"][0]["cor"] == "verde" and r["noites"][0]["pausas"] == [] and r["aberto"]["id"] == i(2) and p(va, "/api/acordar", {"id": i(2), "em": mi("2027-01-11 06:40"), "cara": 5}).json["sono"]["seq"]["atual"] == 2, r)
+ver("banco da versao 1 segue inteiro, com a noite em andamento", r["noites"][0]["cor"] == "verde" and r["noites"][0]["pausas"] == [] and len(copias.lista(velha)) == 1 and "pausas" not in [x[1] for x in A.sqlite3.connect(str(copias.lista(velha)[0][1])).execute("PRAGMA table_info(sleeps)")] and r["aberto"]["id"] == i(2) and p(va, "/api/acordar", {"id": i(2), "em": mi("2027-01-11 06:40"), "cara": 5}).json["sono"]["seq"]["atual"] == 2, r)
+ver("restaurar copia de versao antiga poe as colunas novas", copias.restaurar(velha, "2027-01-11", A.preparar).startswith("Pronto") and va.get("/api/state", headers=H).json["sono"]["noites"][0]["dream"] == "")
 c = A.sqlite3.connect(str(velha / "sleeptarium.db"))
 c.execute("INSERT INTO sleeps(id,user_id,kind,open,bed,wake,goal,face,day,bed_local,tz,created_at) VALUES('z',1,'noite',0,1,2,5,4,'2027-01-01',1,'x',0)")
 ver("e a versao 1 ainda grava nele, se precisar voltar", c.execute("SELECT pausas FROM sleeps WHERE id='z'").fetchone()[0] == "[]")

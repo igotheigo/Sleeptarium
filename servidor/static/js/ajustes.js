@@ -1,6 +1,6 @@
 /* Entrar, ajustes da conta e contas (so o ADM). */
 import { $, S, TEMAS, api, aplicarTema, aviso, confirma, el, esc, folha, guardarPrefs, ic, prefs } from './nucleo.js';
-import { MARGEM, cicloTxt } from './sono.js';
+import { MARGEM, cicloTxt, dataDe } from './sono.js';
 import { esquecer, pendentes, receber } from './estado.js';
 import { terrario } from './jardim.js';
 import { ajustarCiclo } from './padroes.js';
@@ -78,7 +78,8 @@ export async function telaContas(raiz) {
   async function ver() {
     let r; try { r = await api('GET', '/api/admin/users'); } catch (e) { lista.innerHTML = `<p class="dica">${esc(e.message)}</p>`; return; }
     lista.replaceChildren(...r.users.map((u) => { const l = el(`<button type="button" class="linha pessoa ${u.active ? '' : 'parada'}"><i class="letra">${esc(u.username[0].toUpperCase())}</i><span><b>${esc(u.username)}</b><small>${u.is_admin ? `Administrador, ${situa(u).toLowerCase()}` : situa(u)}</small></span>${ic('dir')}</button>`); l.onclick = () => editar(u); return l; }));
-    $('.livre', raiz).textContent = 'Você cria e cuida das contas. As noites de cada pessoa só ela vê.';
+    const k = r.copia, atras = k.dia ? Math.round((new Date().setHours(12, 0, 0, 0) - dataDe(k.dia)) / 86400000) : 0;
+    $('.livre', raiz).textContent = `Você cria e cuida das contas. As noites de cada pessoa só ela vê. ${!k.dia ? 'Ainda não há cópia de segurança; a primeira sai em até meia hora.' : atras > 1 ? `Atenção: a última cópia de segurança tem ${atras} dias.` : `Cópia de segurança em dia: ${k.quantas} ${k.quantas === 1 ? 'guardada' : 'guardadas'} na VM.`}`;
   }
   $('.nova', raiz).onclick = () => {
     const f = el(`<form class="pilha">${campo('Usuário', 'username', 'autocomplete="off" maxlength="32"')}<label class="campo"><span>Senha</span><span class="junto"><input name="password" autocomplete="off" autocapitalize="none" spellcheck="false" required minlength="6"><button type="button" class="bt leve sorteia">Sortear</button></span></label>
@@ -98,7 +99,7 @@ export async function telaContas(raiz) {
     for (const [n, k] of [['ativa', 'active'], ['adm', 'is_admin']]) $(`[name=${n}]`, f).onchange = async (e) => { try { await muda({ [k]: e.target.checked }); } catch (q) { e.target.checked = !e.target.checked; aviso(q.message); } };
     $('.apagar', f).onclick = async () => {
       await x.fechar();
-      if (!await confirma({ titulo: `Apagar ${u.username}?`, texto: `Somem a conta e todas as noites dela. Não tem como desfazer.`, acao: 'Apagar tudo', digitar: u.username })) return;
+      if (!await confirma({ titulo: `Apagar ${u.username}?`, texto: `Somem a conta e todas as noites dela. Não tem como desfazer pelo app. As cópias de segurança guardam por mais 30 dias.`, acao: 'Apagar tudo', digitar: u.username })) return;
       try { await api('DELETE', '/api/admin/users/' + u.id, { confirm: u.username }); aviso(`Conta ${u.username} apagada.`); ver(); } catch (e) { aviso(e.message); }
     };
   }

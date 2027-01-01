@@ -2,6 +2,7 @@
 
 **servidor/sono.py** - as regras, sem banco nem rede: cor, sequência, tempo para pegar no sono, ajuste do ciclo, padrões.
 **servidor/avisos.py** - lembretes: quando mandar (`devidos`), envio cifrado, chaves do servidor em `/data/avisos.pem`.
+**servidor/copias.py** - cópia diária do banco em `/data/copias` (30 últimas), `--copias` e `--restaurar`.
 **servidor/app.py** - contas, ADM, registros (Flask + SQLite em `/data/sleeptarium.db`), `--nova-senha`. Uma tabela `sleeps` para noites e cochilos; horários em minutos desde 1970. `day` é o dia em que a pessoa acordou, no fuso do aparelho.
 
 **servidor/static/js/**
@@ -12,6 +13,7 @@
 - `dormir.js` - aba Dormir, tela de quem está deitado, folhas de acordar, noite esquecida e cochilo
 - `lembretes.js` - permissão e inscrição do aparelho nos avisos
 - `estante.js` - garrafões completos e raridades
+- `resumo.js` - resumo do mês, imagem do terrário e diário de sonhos
 - `calendario.js` - mês que desliza e a folha de um dia
 - `padroes.js` - achados e gráficos
 - `jardim.js` / `caras.js` - terrário e as cinco carinhas

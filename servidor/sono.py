@@ -262,3 +262,34 @@ def padroes(todas, cochilos=()):
     peso = {"evitar": 1, "atencao": 2, "manter": 3, "neutro": 4}
     r.sort(key=lambda a: (ordem.get(a["id"], 1), peso[a["tipo"]]))
     return r
+
+
+# ---------------- resumo do mes
+DO_MES = ("tela", "tela-sono", "hora", "quantidade", "cochilo", "partida")      # achados que comparam noites do mes inteiro
+
+
+def resumo(todas, cochilos, mes):
+    """Numeros de um mes (AAAA-MM), pelo dia em que a pessoa acordou. None se nao houver noite."""
+    tod = principais(todas)
+    l = [tod[d] for d in sorted(tod) if d.startswith(mes)]
+    if not l:
+        return None
+    um = timedelta(days=1)
+    antes_ = (date.fromisoformat(mes + "-01") - um).isoformat()[:7]
+    ant = [sono_min(n) for d, n in tod.items() if d.startswith(antes_)]
+    maior = corrida = 0
+    ultimo = None
+    for n in l:
+        if boa(n):
+            d = date.fromisoformat(n["day"])
+            corrida = corrida + 1 if ultimo and d - ultimo == um else 1
+            maior, ultimo = max(maior, corrida), d
+    nota = {"verde": 2, "amarelo": 1, "vermelho": 0}
+    melhor = max(l, key=lambda n: (n["face"] or 0, nota[cor(n)], sono_min(n), n["day"]))
+    coch = [c for c in cochilos if c["day"].startswith(mes)]
+    ruins = [p for p in padroes(l, coch) if p["id"] in DO_MES and p["tipo"] in ("evitar", "atencao")]
+    return {"mes": mes, "noites": len(l), "sono": round(_media([sono_min(n) for n in l])), "antes": round(_media(ant)) if len(ant) >= 7 else None,
+            "cores": {c: sum(cor(n) == c for n in l) for c in nota}, "boas": sum(boa(n) for n in l), "seguidas": maior,
+            "nota": round(_media([n["face"] for n in l]), 1), "deitar": round((_media([(n["bed_local"] - 720) % 1440 for n in l]) + 720) % 1440),
+            "melhor": melhor["day"], "atrapalhou": {k: ruins[0][k] for k in ("titulo", "texto")} if ruins else None,
+            "sonhos": sum(bool(n.get("dream")) for n in todas if n["day"].startswith(mes)), "cochilos": len(coch)}

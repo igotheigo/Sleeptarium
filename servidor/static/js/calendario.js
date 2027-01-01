@@ -3,6 +3,7 @@ import { $, Mola, Rastro, S, el, elastico, esc, folha, ic, projeta } from './nuc
 import { COR_TXT, cicloTxt, dataDe, diaDe, diaTxt, duracao, explica, hora, isoDe, mesTxt, principais, sonoMin } from './sono.js';
 import { diasVazios, folhaEsquecida, selo } from './dormir.js';
 import { NOMES, cara } from './caras.js';
+import { MIN_NOITES, sonhos } from './resumo.js';
 
 let mes = null;                                // [ano, mes]; null = mes de hoje
 const soma = ([a, m], k) => { const d = new Date(a, m + k, 1, 12); return [d.getFullYear(), d.getMonth()]; };
@@ -26,7 +27,7 @@ export function telaCalendario(raiz) {
     <dl class="contas"><div><dt>Seguidas</dt><dd>${q.atual}</dd></div><div><dt>Recorde</dt><dd>${q.recorde}</dd></div><div><dt>Noites boas</dt><dd>${q.total}</dd></div></dl>
     <section class="quadro-mes"><header><button type="button" class="redondo antes" aria-label="Mês anterior">${ic('volta')}</button><h2 aria-live="polite"></h2><button type="button" class="redondo depois-mes" aria-label="Próximo mês">${ic('dir')}</button></header>
       <div class="semana" aria-hidden="true">${['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'].map((d) => `<span>${d}</span>`).join('')}</div><div class="janela"><div class="fita"></div></div></section>
-    <ul class="legenda"></ul></div></div>`;
+    <ul class="legenda"></ul><section class="grupo mais-cal"></section></div></div>`;
   const fita = $('.fita', raiz), jan = $('.janela', raiz);
   const m = new Mola(0, (x) => { fita.style.transform = `translateX(${-jan.offsetWidth + x}px)`; });
   function monta() {
@@ -35,6 +36,8 @@ export function telaCalendario(raiz) {
     $('h2', raiz).textContent = mesTxt(...mes); $('.antes', raiz).disabled = !temAntes(); $('.depois-mes', raiz).disabled = !temDepois();
     const doMes = [...dias].filter(([d]) => igual(deIso(d), mes)).map(([, n]) => n.cor), c = (k) => doMes.filter((x) => x === k).length;
     $('.legenda', raiz).innerHTML = [['verde', 'acordou no ciclo escolhido'], ['amarelo', 'acordou no ciclo vizinho'], ['vermelho', 'meio de um ciclo, ou longe da meta']].map(([k, t]) => `<li><span class="amostra ${k}">${selo(k)}</span><b>${c(k)}</b><span>${t}</span></li>`).join('');
+    const iso = `${mes[0]}-${String(mes[1] + 1).padStart(2, '0')}`, qs = sonhos().length;
+    $('.mais-cal', raiz).innerHTML = `${doMes.length >= MIN_NOITES ? `<a class="linha" href="#/resumo/${iso}"><span>Resumo de ${mesTxt(...mes).split(' ')[0]}</span>${ic('dir')}</a>` : ''}<a class="linha" href="#/sonhos"><span>Diário de sonhos</span>${qs ? `<small>${qs}</small>` : ''}${ic('dir')}</a>`;
     fita.children[1].querySelector('.grade') && (jan.style.height = fita.children[1].offsetHeight + 'px');
     m.pular(0);
   }
@@ -56,7 +59,7 @@ export function folhaDia(iso) {
   const li = (a, b) => `<div><dt>${a}</dt><dd>${b}</dd></div>`;
   const de = (x) => (diaDe(x.bed) === iso ? '' : 'véspera, ') + hora(x.bed);
   const c = el(`<div class="pilha noite">${n ? `<div class="cabeca"><span class="amostra ${n.cor}">${selo(n.cor)}</span><div><b>${COR_TXT[n.cor]}</b><p>${explica(n)}</p></div>${cara(n.face)}</div>
-    <dl class="ficha">${li('Deitou', de(n))}${li('Acordou', hora(n.wake))}${li('Sono', duracao(sonoMin(n)))}${li('Meta', `${n.goal} ${n.goal === 1 ? 'ciclo' : 'ciclos'} de ${cicloTxt(n.cycle)}`)}${li('Como acordou', NOMES[n.face])}${n.speed ? li('Para dormir', n.speed === 'rapido' ? 'Rápido' : 'Demorou') : ''}${n.screen === null ? '' : li('Tela na última hora', n.screen ? 'Muita' : 'Não')}${n.pausas?.length ? li('Acordou no meio', n.pausas.map(hora).join(', ')) : ''}${n.late ? li('Registro', 'Preenchido depois') : ''}</dl>` : ''}
+    <dl class="ficha">${li('Deitou', de(n))}${li('Acordou', hora(n.wake))}${li('Sono', duracao(sonoMin(n)))}${li('Meta', `${n.goal} ${n.goal === 1 ? 'ciclo' : 'ciclos'} de ${cicloTxt(n.cycle)}`)}${li('Como acordou', NOMES[n.face])}${n.speed ? li('Para dormir', n.speed === 'rapido' ? 'Rápido' : 'Demorou') : ''}${n.screen === null ? '' : li('Tela na última hora', n.screen ? 'Muita' : 'Não')}${n.pausas?.length ? li('Acordou no meio', n.pausas.map(hora).join(', ')) : ''}${n.late ? li('Registro', 'Preenchido depois') : ''}</dl>` : ''}${[n, ...outras].filter((x) => x?.dream).map((x) => `<div class="sonho-dia"><h3>Sonho</h3><p>${esc(x.dream)}</p></div>`).join('')}
     ${outras.length ? `<p class="dica">Outro sono no mesmo dia: ${outras.map((x) => `${hora(x.bed)} às ${hora(x.wake)}`).join(', ')}. Vale o mais longo.</p>` : ''}
     ${coch.length ? `<p class="dica">${coch.length === 1 ? 'Cochilo' : 'Cochilos'}: ${coch.map((x) => `${hora(x.bed)} às ${hora(x.wake)}, ${duracao(x.wake - x.bed)}`).join('; ')}.</p>` : ''}
     ${!n && diasVazios().includes(iso) ? '<button type="button" class="bt forte">Registrar a noite</button>' : ''}</div>`);

@@ -9,6 +9,8 @@ Assistente de sono para servidor próprio. Você escolhe de 1 a 5 ciclos, toca e
 - **Calendário:** verde se acordou no fim do ciclo escolhido (30 min para mais ou para menos), amarelo no fim do ciclo vizinho, vermelho no resto.
 - **Sequência:** noites verdes seguidas de 4 ou 5 ciclos.
 - **Terrário:** com 28 plantas o garrafão vai para a estante e começa outro. Com 7, 14 e 30 noites seguidas chega uma raridade, que fica para sempre.
+- **Resumo do mês:** média de sono, melhor noite, o que mais atrapalhou e uma imagem do terrário para guardar.
+- **Diário de sonhos:** anotação opcional ao acordar, que só a pessoa vê no app.
 - **Padrões:** tela antes de deitar, hora de deitar, regularidade, fim de ciclo. Só mostra o que tem noites suficientes e diferença clara. Sugere outro tamanho de ciclo se o seu parecer diferente.
 - **Esqueceu de marcar?** Escolha o horário em que acordou, ou preencha um dia sem registro (até 7 dias). O que já foi registrado não muda.
 - **Sem internet:** abre, registra e envia quando a conexão volta.
@@ -22,7 +24,10 @@ Cole `instalacao/sleeptarium-bloco.txt` no terminal. Ele baixa esta versão, con
 
 Esqueceu a senha: `docker exec sleeptarium python app.py --nova-senha USUARIO`
 
-Backup: a pasta `data` ao lado de `app` tem tudo (`/root/sleeptarium/data`).
+Backup: o serviço copia o banco todo dia para `/root/sleeptarium/data/copias` e guarda as últimas 30. Isso protege de banco estragado, não de perder o disco da VM; para isso, leve a pasta `data` para outro lugar.
+
+    docker exec sleeptarium python app.py --copias                  # lista
+    docker exec sleeptarium python app.py --restaurar 2027-01-31    # volta para aquele dia; o banco de agora fica guardado
 
 ## Rodar no computador
 

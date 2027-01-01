@@ -6,6 +6,7 @@ import { ligar as ligarAvisos } from './lembretes.js';
 import { NOMES, cara } from './caras.js';
 import { MAX_PLANTAS, jardins, raridades, retratoDe, terrario } from './jardim.js';
 import { folhaDia } from './calendario.js';
+import { resumoNovo } from './resumo.js';
 
 let meta = 0, tela = false, relogio = 0, nova = '', perdida = null, chegou = [], guardado = null;
 const nc = (n) => `${n} ${n === 1 ? 'ciclo' : 'ciclos'}`;
@@ -25,6 +26,7 @@ function recado() {
   const s = S.sono, q = s.seq, hoje = principais(s.noites).get(s.hoje);
   if (q.falta) return ['falta', `${diaTxt(q.falta, s.hoje)} ficou sem registro.`, 'Preencher'];
   if (s.sugestao) return ['ciclo', `Seu ciclo parece ser de ${cicloTxt(s.sugestao)}.`, 'Ver'];
+  const rn = resumoNovo(); if (rn) return ['resumo', `O resumo de ${rn.nome} está pronto.`, 'Ver', rn.mes];
   if (hoje) return ['hoje', `Hoje: ${COR_TXT[hoje.cor].toLowerCase()}, acordou às ${hora(hoje.wake)}.`, 'Ver'];
   if (!q.total) return ['', 'Cada noite verde de 4 ou 5 ciclos planta uma muda.'];
   if (!q.atual) return ['', 'Os vaga-lumes voltam na próxima noite verde de 4 ou 5 ciclos.'];
@@ -35,7 +37,7 @@ function recado() {
 export function telaDormir(raiz) {
   const s = S.sono;
   if (!meta) meta = s.noites.length ? s.noites[s.noites.length - 1].goal : 5;
-  const [tipo, txt, acao] = recado();
+  const [tipo, txt, acao, qual] = recado();
   raiz.innerHTML = `<div class="rolo"><div class="casa"><a class="redondo vidro engrenagem para-estante" href="#/estante" aria-label="Estante">${ic('estante')}</a><a class="redondo vidro engrenagem" href="#/ajustes" aria-label="Ajustes">${ic('ajustes')}</a>
     <div class="vidraria">${terrario(s.noites, s.seq, { indo: perdida })}</div>
     <p class="recado">${esc(txt)}${acao ? ` <button type="button">${acao}</button>` : ''}</p>
@@ -49,7 +51,7 @@ export function telaDormir(raiz) {
   $('.tela-uso input', raiz).onchange = (e) => { tela = e.target.checked; };
   $('.deitei', raiz).onclick = () => { vibra(12); const t = tela; tela = false; deitar('noite', meta, t); };
   $('.cochilo', raiz).onclick = folhaCochilo; $('.esqueci', raiz).onclick = () => folhaEsquecida(); $('.que-horas', raiz).onclick = folhaQueHoras;
-  const b = $('.recado button', raiz); if (b) b.onclick = () => (tipo === 'falta' ? folhaEsquecida(s.seq.falta) : tipo === 'ciclo' ? (location.hash = '#/padroes') : folhaDia(s.hoje));
+  const b = $('.recado button', raiz); if (b) b.onclick = () => (tipo === 'falta' ? folhaEsquecida(s.seq.falta) : tipo === 'ciclo' ? (location.hash = '#/padroes') : tipo === 'resumo' ? (location.hash = '#/resumo/' + qual) : folhaDia(s.hoje));
   $('.vidraria', raiz).onclick = (e) => { const m = e.target.closest('.muda'); if (m) folhaDia(m.dataset.dia); else if (e.target.closest('.bicho')) location.hash = '#/estante'; };
   if (guardado) guardar(raiz);
   if (nova || chegou.length) brotar(raiz); if (perdida) sumir(raiz);
@@ -114,16 +116,16 @@ function folhaAcordar(escolher) {
   const a = S.sono.aberto, noite = a.kind === 'noite'; let em = agoraMin(), face = 0, vel = null;
   const palpite = noite ? Math.min(agoraMin(), fim(a, a.goal)) : agoraMin();
   const c = el(`<form class="pilha acordar">${escolher ? campoHora('Acordei às', 'h-acordei', horaCampo(Math.max(a.bed + 1, palpite))) : `<p class="hora-fixa"><span>Acordei às</span><b>${hora(em)}</b></p>`}
-    ${noite ? `<div class="bloco"><h3>Como você acordou?</h3>${grupoCaras('Como você acordou?', 0, rotCara)}</div><div class="bloco"><h3>Para pegar no sono <small>pode pular</small></h3>${grupoVel}</div>` : ''}
+    ${noite ? `<div class="bloco"><h3>Como você acordou?</h3>${grupoCaras('Como você acordou?', 0, rotCara)}</div><div class="bloco"><h3>Para pegar no sono <small>pode pular</small></h3>${grupoVel}</div><div class="bloco"><button type="button" class="bt leve abre-sonho">Anotar um sonho</button><label class="campo sonho-campo" hidden><span>O que você sonhou? Só você vê.</span><textarea rows="3" maxlength="500"></textarea></label></div>` : ''}
     <p class="erro" role="alert"></p><button class="bt forte" ${noite ? 'disabled' : ''}>Salvar</button><p class="dica centro">Depois de salvo, o registro não muda.</p></form>`);
   const f = folha({ titulo: noite ? 'Bom dia' : 'Fim do cochilo', corpo: c, classe: 'de-sono' });
-  if (noite) { liga($('.caras', c), false, (v) => { face = +v; $('.bt.forte', c).disabled = false; }); liga($('.opcoes', c), true, (v) => { vel = v; }); }
+  if (noite) { liga($('.caras', c), false, (v) => { face = +v; $('.bt.forte', c).disabled = false; }); liga($('.opcoes', c), true, (v) => { vel = v; }); $('.abre-sonho', c).onclick = (e) => { e.currentTarget.hidden = true; $('.sonho-campo', c).hidden = false; $('textarea', c).focus(); }; }
   c.onsubmit = async (e) => {
     e.preventDefault(); const er = $('.erro', c); er.textContent = '';
     if (escolher) { em = horaApos(a.bed, $('input', c).value); if (em > agoraMin()) { er.textContent = `Entre ${hora(a.bed)}, quando você deitou, e agora não passou por esse horário.`; return; } if (em - a.bed > 960) { er.textContent = 'São mais de 16 horas de sono. Confira o horário.'; return; } }
     if (em <= a.bed) { er.textContent = 'Você acabou de deitar.'; return; }
     if (!noite) { f.fechar(); fimCochilo(em); return; }
-    vibra(12); const antes = retrato(); registrar('acordar', { id: a.id, em, cara: face, velocidade: vel });
+    vibra(12); const antes = retrato(); registrar('acordar', { id: a.id, em, cara: face, velocidade: vel, sonho: $('textarea', c).value.split(/\s+/).join(' ').trim() });
     resultado(f, c, S.sono.noites.find((n) => n.id === a.id), antes);
   };
 }

@@ -44,3 +44,14 @@ Pedido do Igor: fazer as ideias 1 e 2 da lista; a 3 (visitas) foi para a gaveta 
 - Nada disso é gravado: sai do histórico de noites, então vale também para as noites antigas. Só telas, sem mudança no servidor nem no banco.
 
 **NÃO verificado:** fluidez da troca de garrafão no Moto.
+
+## 01/01/2027 - versão 1.4: resumo do mês, sonhos e cópia de segurança
+Pedido do Igor: ideias 2, 3 e 5 da lista. Ele já pediu a próxima etapa: 40 plantas procedurais e plantas das estações (plano em `sleeptarium/PLANO-PLANTAS.md`, no projeto).
+
+- **Resumo do mês:** pelo calendário, a partir de 3 noites; nos primeiros 7 dias do mês a aba Dormir avisa que o do mês passado está pronto. Só aponta o que atrapalhou se a diferença for clara. Se um garrafão foi completado no mês, é ele que aparece. A imagem é montada no aparelho.
+- **Diário de sonhos:** botão recolhido na folha de acordar, até 500 letras, funciona sem internet, não muda depois de salvo.
+- **Cópia de segurança:** uma por dia, conferida, 30 guardadas; também antes de uma versão nova mexer no banco. O ADM vê se está em dia, sem acesso ao conteúdo. Conta apagada ainda fica nas cópias por 30 dias, e o app avisa.
+
+**Achado nos testes:** sonho anotado no segundo sono do mesmo dia não aparecia na folha do dia nem na contagem. Corrigido.
+
+**NÃO verificado:** compartilhar a imagem no Moto; se o Kopia da VM já leva `/root/sleeptarium`.

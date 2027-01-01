@@ -14,7 +14,7 @@ function aplica(s, op) {
   if (op.faz === 'pausa' && s.aberto?.id === c.id) s.aberto.pausas = [...(s.aberto.pausas || []).filter((p) => p !== c.em), ...(c.tira ? [] : [c.em])];
   if (op.faz === 'desistir' && s.aberto?.id === c.id) s.aberto = null;
   if (op.faz === 'acordar' && s.aberto?.id === c.id) {
-    const n = { ...s.aberto, wake: c.em, day: diaDe(c.em), face: c.cara, speed: c.velocidade, late: false, pausas: (s.aberto.pausas || []).filter((p) => p < c.em) }; s.aberto = null;
+    const n = { ...s.aberto, wake: c.em, day: diaDe(c.em), face: c.cara, speed: c.velocidade, dream: (c.sonho || '').trim(), late: false, pausas: (s.aberto.pausas || []).filter((p) => p < c.em) }; s.aberto = null;
     if (n.kind === 'cochilo') s.cochilos.push(n); else { n.cor = cor(n); [n.ciclos, n.fora] = dormidos(n); s.noites.push(n); }
   }
   return s;

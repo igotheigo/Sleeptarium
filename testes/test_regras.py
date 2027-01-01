@@ -190,6 +190,20 @@ ver("padrao de noites interrompidas", p["partida"]["tipo"] == "atencao" and "2,5
 js = "import { deitarPara } from '%s/servidor/static/js/sono.js'; console.log(JSON.stringify(deitarPara(1000, 15, 90).map((x) => x.bed)));" % RAIZ
 ver("que horas deitar e o contrario de acorde as", json.loads(subprocess.run(["node", "--input-type=module", "-e", js], capture_output=True, text=True).stdout) == [1000 - 15 - 90 * k for k in range(1, 6)])
 
+# ---- resumo do mes
+jan = [noite(x, goal=5, desvio=0, face=3, screen=i % 2 == 0) for i, x in enumerate(dias("2027-01-01", 20))]
+jan[4] = noite("2027-01-05", desvio=-45, face=1)
+jan[9] = noite("2027-01-10", desvio=-90, face=5)
+jan[14] = noite("2027-01-15", face=5)
+dez = [noite(x, goal=4) for x in dias("2026-12-20", 12)]
+q_ = R.resumo(dez + jan + [noite("2027-01-03", goal=1, hora=840, face=5)], [dict(day="2027-01-02"), dict(day="2026-12-02")], "2027-01")
+ver("resumo: conta so o mes e uma noite por dia", q_["noites"] == 20 and q_["cores"] == {"verde": 18, "amarelo": 1, "vermelho": 1} and q_["boas"] == 18 and q_["cochilos"] == 1, q_)
+ver("resumo: media, mes anterior, sequencia e hora", q_["sono"] == round((18 * 450 + 405 + 360) / 20) and q_["antes"] == 360 and q_["seguidas"] == 10 and q_["deitar"] == 1380, q_)
+ver("melhor noite: a carinha manda, depois a cor", q_["melhor"] == "2027-01-15", q_["melhor"])
+ver("mes anterior com poucas noites nao compara; mes vazio nao existe", R.resumo(jan + dez[:6], [], "2027-01")["antes"] is None and R.resumo(jan, [], "2026-11") is None)
+ruim = R.resumo([noite(x, screen=i % 2 == 0, face=2 if i % 2 == 0 else 4) for i, x in enumerate(dias("2027-01-01", 20))], [], "2027-01")["atrapalhou"]
+ver("o que atrapalhou sai do proprio mes", ruim["titulo"] == "Tela na última hora" and q_["atrapalhou"] is None, (ruim, q_["atrapalhou"]))
+
 # ---- quando lembrar
 import avisos as V  # noqa: E402
 from datetime import datetime  # noqa: E402

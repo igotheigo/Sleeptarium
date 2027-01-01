@@ -25,6 +25,7 @@ from werkzeug.exceptions import HTTPException
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import avisos
+import copias
 import sono
 
 HERE = Path(__file__).resolve().parent
@@ -34,6 +35,7 @@ TEMAS = ("terrario", "branco", "preto")
 MAX_SONO = 16 * 60                # minutos: acima disso e esquecimento, nao sono
 ATRASO_FILA = 8 * 24 * 60         # quanto um registro feito sem internet pode demorar para chegar
 MAX_PAUSAS = 20                   # vezes que da para acordar no meio de uma noite
+MAX_SONHO = 500                   # letras no diario de sonhos
 NOVA_PERGUNTA = 30                # noites novas antes de sugerir outro ciclo depois de um "nao"
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users(
@@ -57,7 +59,18 @@ CREATE INDEX IF NOT EXISTS sleeps_dono ON sleeps(user_id, bed);
 CREATE UNIQUE INDEX IF NOT EXISTS um_aberto ON sleeps(user_id) WHERE open=1;
 """
 # colunas que nasceram depois da versao 1: quem ja tem banco ganha na primeira vez que a versao nova sobe
-NOVAS = (("sleeps", "pausas", "TEXT NOT NULL DEFAULT '[]'"), ("users", "tz", "TEXT NOT NULL DEFAULT ''"))
+NOVAS = (("sleeps", "pausas", "TEXT NOT NULL DEFAULT '[]'"), ("users", "tz", "TEXT NOT NULL DEFAULT ''"), ("sleeps", "dream", "TEXT NOT NULL DEFAULT ''"))
+
+
+def faltam(c):
+    """Colunas de NOVAS que este banco ainda nao tem."""
+    return [(t, n, tipo) for t, n, tipo in NOVAS if n not in [x[1] for x in c.execute("PRAGMA table_info(%s)" % t)]]
+
+
+def preparar(c):
+    c.executescript(SCHEMA)
+    for t, n, tipo in faltam(c):
+        c.execute("ALTER TABLE %s ADD COLUMN %s %s" % (t, n, tipo))
 
 
 def create_app(config=None):
@@ -94,10 +107,9 @@ def create_app(config=None):
             d.close()
 
     c0 = abrir()
-    c0.executescript(SCHEMA)
-    for tabela, coluna, tipo in NOVAS:
-        if coluna not in [x["name"] for x in c0.execute("PRAGMA table_info(%s)" % tabela)]:
-            c0.execute("ALTER TABLE %s ADD COLUMN %s %s" % (tabela, coluna, tipo))
+    if c0.execute("SELECT 1 FROM sqlite_master WHERE name='sleeps'").fetchone() and faltam(c0):
+        copias.do_dia(data, datetime.fromtimestamp(app.config["AGORA"](), ZoneInfo(app.config["TZ"])).date().isoformat())      # versao nova vai mexer no banco
+    preparar(c0)
     c0.execute("PRAGMA journal_mode=WAL")
     c0.commit()
     c0.close()
@@ -315,7 +327,9 @@ def create_app(config=None):
     @app.get("/api/admin/users")
     def adm_lista():
         preciso_adm()
-        return jsonify({"users": [linha_adm(u) for u in db().execute("SELECT * FROM users ORDER BY is_admin DESC, username")]})
+        c = copias.lista(data)
+        return jsonify({"users": [linha_adm(u) for u in db().execute("SELECT * FROM users ORDER BY is_admin DESC, username")],
+                        "copia": {"dia": c[0][0] if c else None, "quantas": len(c)}})
 
     @app.post("/api/admin/users")
     def adm_cria():
@@ -356,7 +370,7 @@ def create_app(config=None):
     def linhas(uid, tipo):
         r = []
         for x in db().execute("SELECT * FROM sleeps WHERE user_id=? AND kind=? AND open=0 ORDER BY bed", (uid, tipo)):
-            n = {k: x[k] for k in ("id", "bed", "wake", "goal", "cycle", "lat", "face", "speed", "day", "bed_local")}
+            n = {k: x[k] for k in ("id", "bed", "wake", "goal", "cycle", "lat", "face", "speed", "day", "bed_local", "dream")}
             n["screen"] = None if x["screen"] is None else bool(x["screen"])
             n["late"] = bool(x["late"])
             n["pausas"] = json.loads(x["pausas"])
@@ -408,6 +422,17 @@ def create_app(config=None):
         if tipo == "cochilo":
             return None, None
         return um_de(j.get("cara"), (1, 2, 3, 4, 5), "Escolha uma carinha."), um_de(j.get("velocidade"), (None, "rapido", "demorei"), "Resposta inválida.")
+
+    def sonho_ok(v):
+        """Uma anotacao curta, numa linha so. Vazio quando a pessoa pulou."""
+        if v is None:
+            return ""
+        if not isinstance(v, str):
+            abort(400, "Anotação inválida.")
+        v = " ".join(v.split())
+        if len(v) > MAX_SONHO:
+            abort(400, "A anotação do sonho passou de %d letras." % MAX_SONHO)
+        return v
 
     def livre(uid, a, b, menos=""):
         """O intervalo a..b nao pode cruzar um sono ja registrado."""
@@ -465,7 +490,8 @@ def create_app(config=None):
                 cara, vel = respostas(j, x["kind"])
                 duracao_ok(x["bed"], t)
                 ps = [p for p in json.loads(x["pausas"]) if p < t]      # depois de levantar de vez nao ha o que recontar
-                db().execute("UPDATE sleeps SET open=0, wake=?, face=?, speed=?, day=?, pausas=? WHERE id=? AND open=1", (t, cara, vel, local(t).date().isoformat(), json.dumps(ps), i))
+                sonho = sonho_ok(j.get("sonho")) if x["kind"] == "noite" else ""
+                db().execute("UPDATE sleeps SET open=0, wake=?, face=?, speed=?, day=?, pausas=?, dream=? WHERE id=? AND open=1", (t, cara, vel, local(t).date().isoformat(), json.dumps(ps), sonho, i))
                 db().commit()
         return jsonify(tudo())
 
@@ -542,17 +568,28 @@ def create_app(config=None):
         db().commit()
         return jsonify(tudo())
 
+    @app.get("/api/resumo/<mes>")
+    def resumo(mes):
+        """O mes da propria pessoa (AAAA-MM)."""
+        u = preciso()
+        if not re.match(r"^20\d\d-(0[1-9]|1[0-2])$", mes):
+            abort(400, "Mês inválido.")
+        r = sono.resumo(linhas(u["id"], "noite"), linhas(u["id"], "cochilo"), mes)
+        if r is None:
+            abort(404, "Não há noites registradas neste mês.")
+        return jsonify(r)
+
     @app.get("/api/me/noites.csv")
     def exporta():
         u = preciso()
         s = io.StringIO()
         w = csv.writer(s, delimiter=";")
-        w.writerow(["dia", "tipo", "deitou", "acordou", "meta_ciclos", "ciclos_dormidos", "cor", "carinha_1_a_5", "para_dormir", "tela_na_ultima_hora", "preenchida_depois", "acordou_no_meio"])
+        w.writerow(["dia", "tipo", "deitou", "acordou", "meta_ciclos", "ciclos_dormidos", "cor", "carinha_1_a_5", "para_dormir", "tela_na_ultima_hora", "preenchida_depois", "acordou_no_meio", "sonho"])
         sn = {None: "", True: "sim", False: "nao"}
         tod = sorted([("noite", n) for n in linhas(u["id"], "noite")] + [("cochilo", n) for n in linhas(u["id"], "cochilo")], key=lambda x: x[1]["bed"])
         for tipo, n in tod:
             f = [local(n[k]).strftime("%Y-%m-%d %H:%M") for k in ("bed", "wake")]
-            w.writerow([n["day"], tipo, *f] + ([n["goal"], sono.dormidos(n)[0], sono.cor(n), n["face"], n["speed"] or "", sn[n["screen"]], sn[n["late"]], " ".join(local(p).strftime("%H:%M") for p in n["pausas"])] if tipo == "noite" else [""] * 6 + [sn[n["late"]], ""]))
+            w.writerow([n["day"], tipo, *f] + ([n["goal"], sono.dormidos(n)[0], sono.cor(n), n["face"], n["speed"] or "", sn[n["screen"]], sn[n["late"]], " ".join(local(p).strftime("%H:%M") for p in n["pausas"]), re.sub(r"^(?=[=+@-])", "'", n["dream"])] if tipo == "noite" else [""] * 6 + [sn[n["late"]], "", ""]))
         return app.response_class("\ufeff" + s.getvalue(), mimetype="text/csv", headers={"Content-Disposition": "attachment; filename=sleeptarium-noites.csv"})
 
     # ---------------- lembretes ----------------
@@ -633,14 +670,22 @@ def create_app(config=None):
         finally:
             c.close()
 
-    app.lembrar = lembrar
+    def copia_do_dia():
+        return copias.do_dia(data, datetime.fromtimestamp(app.config["AGORA"](), ZoneInfo(app.config["TZ"])).date().isoformat())
+
+    app.lembrar, app.copia_do_dia = lembrar, copia_do_dia
     if app.config["TAREFAS"]:
         def ciclo():
+            volta = 0
             while True:
-                try:
-                    lembrar()
-                except Exception:
-                    app.logger.exception("lembretes")
+                for nome, tarefa in (("lembretes", lembrar), ("copia", copia_do_dia)):
+                    if nome == "copia" and volta % 60:          # a cada meia hora basta
+                        continue
+                    try:
+                        tarefa()
+                    except Exception:
+                        app.logger.exception(nome)
+                volta += 1
                 time.sleep(30)
         threading.Thread(target=ciclo, daemon=True).start()
 
@@ -685,6 +730,19 @@ def nova_senha(nome):
     return 0 if n else 1
 
 
+def copia_cli(args):
+    """docker exec sleeptarium python app.py --copias            : lista as copias de seguranca
+    docker exec sleeptarium python app.py --restaurar AAAA-MM-DD : volta o banco para aquele dia (o de agora fica guardado)"""
+    d = os.environ.get("SL_DATA", "/data")
+    if args[0] == "--restaurar":
+        r = copias.restaurar(d, args[1], preparar)
+        print(r)
+        return 0 if r.startswith("Pronto") else 1
+    l = copias.lista(d)
+    print("\n".join("%s  %d KB" % (dia, a.stat().st_size // 1024) for dia, a in l) or "Ainda nao ha copias.")
+    return 0
+
+
 _app = None
 
 
@@ -698,4 +756,6 @@ def get_app():
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "--nova-senha":
         sys.exit(nova_senha(sys.argv[2]))
+    if sys.argv[1:] == ["--copias"] or (len(sys.argv) == 3 and sys.argv[1] == "--restaurar"):
+        sys.exit(copia_cli(sys.argv[1:]))
     get_app().run(host="0.0.0.0", port=int(os.environ.get("PORT", "8090")), threaded=True)
