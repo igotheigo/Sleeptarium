@@ -6,17 +6,19 @@
 **servidor/app.py** - contas, ADM, registros (Flask + SQLite em `/data/sleeptarium.db`), `--nova-senha`. Uma tabela `sleeps` para noites e cochilos; horários em minutos desde 1970. `day` é o dia em que a pessoa acordou, no fuso do aparelho.
 
 **servidor/static/js/**
-- `app.js` - liga as telas (rotas `#/dormir`, `#/calendario`, `#/padroes`, `#/ajustes`, `#/contas`)
+- `app.js` - liga as telas (rotas `#/dormir`, `#/calendario`, `#/padroes`, `#/jarros`, `#/ajustes`, `#/contas`)
 - `nucleo.js` - pedidos ao servidor, preferências, temas, molas, folhas (painéis), avisos, ícones
 - `estado.js` - o que foi registrado e a fila sem internet
 - `sono.js` - a mesma conta de `sono.py` no aparelho, horas e frases
 - `dormir.js` - aba Dormir, tela de quem está deitado, folhas de acordar, noite esquecida e cochilo
 - `lembretes.js` - permissão e inscrição do aparelho nos avisos
-- `estante.js` - garrafões completos e raridades
+- `jarros.js` - aba Jarros: o atual, os completos, e o compêndio (40 plantas e 3 raridades)
 - `resumo.js` - resumo do mês, imagem do terrário e diário de sonhos
 - `calendario.js` - mês que desliza e a folha de um dia
 - `padroes.js` - achados e gráficos
-- `jardim.js` / `caras.js` - terrário e as cinco carinhas
+- `plantas.js` - o desenho, o nome e a frase das 40 espécies
+- `arranjo.js` - quais plantas cada jarro tem e onde ficam (sorteio repetível com regra)
+- `jardim.js` / `caras.js` - terrário, raridades e as cinco carinhas
 - `ajustes.js` - entrar, ajustes, contas
 
 **servidor/static/css/** - `base.css` (temas, vidro, botões, folhas), `telas.css`

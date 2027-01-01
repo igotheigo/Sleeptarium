@@ -1,5 +1,7 @@
 /* Calendario: um mes por vez, desliza com o dedo. Cada dia tem a cor da noite em que a pessoa ACORDOU naquele dia. */
 import { $, Mola, Rastro, S, el, elastico, esc, folha, ic, projeta } from './nucleo.js';
+import { jardins } from './jardim.js';
+import { POR_ID } from './plantas.js';
 import { COR_TXT, cicloTxt, dataDe, diaDe, diaTxt, duracao, explica, hora, isoDe, mesTxt, principais, sonoMin } from './sono.js';
 import { diasVazios, folhaEsquecida, selo } from './dormir.js';
 import { NOMES, cara } from './caras.js';
@@ -57,9 +59,10 @@ export function telaCalendario(raiz) {
 export function folhaDia(iso) {
   const s = S.sono, n = principais(s.noites).get(iso), outras = s.noites.filter((x) => x.day === iso && x !== n), coch = s.cochilos.filter((c) => c.day === iso);
   const li = (a, b) => `<div><dt>${a}</dt><dd>${b}</dd></div>`;
+  const planta = POR_ID[jardins(s.noites).nasceu.get(iso)];
   const de = (x) => (diaDe(x.bed) === iso ? '' : 'véspera, ') + hora(x.bed);
   const c = el(`<div class="pilha noite">${n ? `<div class="cabeca"><span class="amostra ${n.cor}">${selo(n.cor)}</span><div><b>${COR_TXT[n.cor]}</b><p>${explica(n)}</p></div>${cara(n.face)}</div>
-    <dl class="ficha">${li('Deitou', de(n))}${li('Acordou', hora(n.wake))}${li('Sono', duracao(sonoMin(n)))}${li('Meta', `${n.goal} ${n.goal === 1 ? 'ciclo' : 'ciclos'} de ${cicloTxt(n.cycle)}`)}${li('Como acordou', NOMES[n.face])}${n.speed ? li('Para dormir', n.speed === 'rapido' ? 'Rápido' : 'Demorou') : ''}${n.screen === null ? '' : li('Tela na última hora', n.screen ? 'Muita' : 'Não')}${n.pausas?.length ? li('Acordou no meio', n.pausas.map(hora).join(', ')) : ''}${n.late ? li('Registro', 'Preenchido depois') : ''}</dl>` : ''}${[n, ...outras].filter((x) => x?.dream).map((x) => `<div class="sonho-dia"><h3>Sonho</h3><p>${esc(x.dream)}</p></div>`).join('')}
+    <dl class="ficha">${li('Deitou', de(n))}${li('Acordou', hora(n.wake))}${li('Sono', duracao(sonoMin(n)))}${li('Meta', `${n.goal} ${n.goal === 1 ? 'ciclo' : 'ciclos'} de ${cicloTxt(n.cycle)}`)}${li('Como acordou', NOMES[n.face])}${n.speed ? li('Para dormir', n.speed === 'rapido' ? 'Rápido' : 'Demorou') : ''}${n.screen === null ? '' : li('Tela na última hora', n.screen ? 'Muita' : 'Não')}${n.pausas?.length ? li('Acordou no meio', n.pausas.map(hora).join(', ')) : ''}${planta ? li('Planta', planta.nome) : ''}${n.late ? li('Registro', 'Preenchido depois') : ''}</dl>` : ''}${[n, ...outras].filter((x) => x?.dream).map((x) => `<div class="sonho-dia"><h3>Sonho</h3><p>${esc(x.dream)}</p></div>`).join('')}
     ${outras.length ? `<p class="dica">Outro sono no mesmo dia: ${outras.map((x) => `${hora(x.bed)} às ${hora(x.wake)}`).join(', ')}. Vale o mais longo.</p>` : ''}
     ${coch.length ? `<p class="dica">${coch.length === 1 ? 'Cochilo' : 'Cochilos'}: ${coch.map((x) => `${hora(x.bed)} às ${hora(x.wake)}, ${duracao(x.wake - x.bed)}`).join('; ')}.</p>` : ''}
     ${!n && diasVazios().includes(iso) ? '<button type="button" class="bt forte">Registrar a noite</button>' : ''}</div>`);

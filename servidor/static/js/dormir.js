@@ -4,7 +4,9 @@ import { COR_TXT, DIAS_ESQUECIDA, META_BOA, agoraMin, boa, cicloTxt, cor, deitar
 import { atualizar, deitar, pendentes, registrar } from './estado.js';
 import { ligar as ligarAvisos } from './lembretes.js';
 import { NOMES, cara } from './caras.js';
-import { MAX_PLANTAS, jardins, raridades, retratoDe, terrario } from './jardim.js';
+import { MAX_PLANTAS, jardins, raridades, retratoDe, retratoPlanta, terrario } from './jardim.js';
+import { ESPECIES, POR_ID } from './plantas.js';
+import { folhaRaridade } from './jarros.js';
 import { folhaDia } from './calendario.js';
 import { resumoNovo } from './resumo.js';
 
@@ -38,7 +40,7 @@ export function telaDormir(raiz) {
   const s = S.sono;
   if (!meta) meta = s.noites.length ? s.noites[s.noites.length - 1].goal : 5;
   const [tipo, txt, acao, qual] = recado();
-  raiz.innerHTML = `<div class="rolo"><div class="casa"><a class="redondo vidro engrenagem para-estante" href="#/estante" aria-label="Estante">${ic('estante')}</a><a class="redondo vidro engrenagem" href="#/ajustes" aria-label="Ajustes">${ic('ajustes')}</a>
+  raiz.innerHTML = `<div class="rolo"><div class="casa"><a class="redondo vidro engrenagem" href="#/ajustes" aria-label="Ajustes">${ic('ajustes')}</a>
     <div class="vidraria">${terrario(s.noites, s.seq, { indo: perdida })}</div>
     <p class="recado">${esc(txt)}${acao ? ` <button type="button">${acao}</button>` : ''}</p>
     <section class="escolha"><h1>Quantos ciclos hoje?</h1>${grupoCaras('Quantos ciclos hoje?', meta, rotCiclo).replace('class="caras"', 'class="caras ciclos"')}
@@ -52,7 +54,7 @@ export function telaDormir(raiz) {
   $('.deitei', raiz).onclick = () => { vibra(12); const t = tela; tela = false; deitar('noite', meta, t); };
   $('.cochilo', raiz).onclick = folhaCochilo; $('.esqueci', raiz).onclick = () => folhaEsquecida(); $('.que-horas', raiz).onclick = folhaQueHoras;
   const b = $('.recado button', raiz); if (b) b.onclick = () => (tipo === 'falta' ? folhaEsquecida(s.seq.falta) : tipo === 'ciclo' ? (location.hash = '#/padroes') : tipo === 'resumo' ? (location.hash = '#/resumo/' + qual) : folhaDia(s.hoje));
-  $('.vidraria', raiz).onclick = (e) => { const m = e.target.closest('.muda'); if (m) folhaDia(m.dataset.dia); else if (e.target.closest('.bicho')) location.hash = '#/estante'; };
+  $('.vidraria', raiz).onclick = (e) => { const m = e.target.closest('.muda'); if (m) folhaDia(m.dataset.dia); else { const b = e.target.closest('.bicho'); if (b) folhaRaridade(b.dataset.b); } };
   if (guardado) guardar(raiz);
   if (nova || chegou.length) brotar(raiz); if (perdida) sumir(raiz);
   clearInterval(relogio); relogio = setInterval(() => { if (!document.hidden && !raiz.hidden) prever(raiz); }, 5000);
@@ -69,7 +71,7 @@ function brotar(raiz) {                        // a muda da noite que acabou de 
     const m = new Mola(0, (v) => { g.setAttribute('transform', `scale(${Math.max(0.001, v)})`); }); m.fn(0); m.ir(1, { resposta: 0.9, amort: 0.8 });
   }
 }
-function guardar(raiz) {                       // o garrafao cheio sai pela esquerda, para onde fica a estante, e o novo entra pela direita
+function guardar(raiz) {                       // o jarro cheio sai pela esquerda e o novo entra pela direita
   const v = $('.vidraria', raiz), novo = $('.terrario', v), velho = el(`<div class="saindo">${terrario([], { atual: 3, total: 1 }, { etiqueta: false, cheio: guardado.mudas })}</div>`); guardado = null;
   if (reduz()) return;
   v.append(velho);
@@ -88,11 +90,11 @@ let batida = 0;
 export function telaSono(raiz) {
   const a = S.sono?.aberto; clearInterval(batida);
   if (!a) { if (!raiz.hidden) abre.ir(0, { resposta: 0.45 }).then(() => { if (!S.sono?.aberto) raiz.replaceChildren(); }); return false; }
-  const noite = a.kind === 'noite', n = a;
+  const noite = a.kind === 'noite', n = a, jardim = terrario(S.sono.noites, S.sono.seq, { etiqueta: false });      // um desenho so: os ids dele mudam a cada vez, e a tela seria refeita a cada batida
   const pinta = () => {
     const t = agoraMin(), ha = t - a.bed, velho = ha > 16 * 60, f = noite && fim(n, n.goal), ps = a.pausas || [], volta = noite && !velho && t < f - MARGEM, faltam = noite ? n.goal - trechos(n).at(-1)[1] : 0;
     const fins = noite ? Array.from({ length: n.goal }, (_, i) => i + 1).map((c) => { const q = fim(n, c); return `<li class="${c === n.goal ? 'meta' : ''} ${c <= n.goal - faltam || t > q + MARGEM ? 'foi' : ''}"><i></i><b>${hora(q)}</b><span>${c}º</span></li>`; }).join('') : '';
-    const h = `<div class="quarto"><div class="longe">${terrario(S.sono.noites, S.sono.seq, { etiqueta: false })}</div>
+    const h = `<div class="quarto"><div class="longe">${jardim}</div>
       <p class="desde">${noite ? 'Deitou' : 'Cochilo desde as'} ${noite ? (diaDe(a.bed) === S.sono.hoje ? 'às' : diaCurto(diaDe(a.bed), S.sono.hoje).toLowerCase() + ' às') : ''} ${hora(a.bed)}</p>
       ${velho ? `<h1>Que horas você acordou?</h1><p class="faixa">Faz mais de 16 horas que você deitou. Escolha o horário certo.</p>` : noite ? `<h1><span>Acorde às</span>${hora(f)}</h1><p class="faixa"><i class="pinta verde"></i>Verde das ${hora(f - MARGEM)} às ${hora(f + MARGEM)}</p><p class="rotulo" id="r-fins">${ps.length ? `Recontado às ${hora(ps.at(-1))}. ${faltam === 1 ? 'Falta 1 ciclo' : `Faltam ${faltam} ciclos`}.` : 'Fim de cada ciclo'}</p><ol class="fins" aria-labelledby="r-fins">${fins}</ol>` : `<h1><span>Cochilando há</span>${duracao(Math.max(0, ha))}</h1><p class="faixa">Não pinta o calendário nem mexe na sequência.</p>`}
       <div class="botoes-sono">${velho ? '' : `<button type="button" class="bt forte agora" ${ha < 1 ? 'disabled' : ''}>Acordei agora</button>`}${volta ? `<button type="button" class="bt leve volta" ${t <= Math.max(a.bed + a.lat, ps.at(-1) || 0) ? 'disabled' : ''}>Acordei, mas vou voltar a dormir</button>` : ''}<button type="button" class="bt ${velho ? 'forte' : 'leve'} escolher" ${ha < 2 ? 'disabled' : ''}>Escolher horário</button><button type="button" class="desisto">${velho ? 'Descartar este registro' : noite ? 'Ainda não vou dormir' : 'Cancelar o cochilo'}</button></div></div>`;
@@ -132,12 +134,12 @@ function folhaAcordar(escolher) {
 export const selo = (k) => `<i class="selo ${k}">${{ verde: '<svg viewBox="0 0 24 24"><path d="M5 19C4 10 9 4.500 19.500 4.500 20 15 13 20 5 19z"/></svg>', amarelo: '<svg viewBox="0 0 24 24"><path d="M5 19C4 10 9 4.500 19.500 4.500z"/><path d="M5 19C13 20 20 15 19.500 4.500" fill="none" stroke="currentColor" stroke-width="1.800"/></svg>', vermelho: '<svg viewBox="0 0 24 24"><path d="M5 19C4 10 9 4.500 19.500 4.500 20 15 13 20 5 19z" fill="none" stroke="currentColor" stroke-width="1.800"/></svg>' }[k]}</i>`;
 const retrato = () => ({ atual: S.sono.seq.atual, ...jardins(S.sono.noites), raras: raridades(S.sono.noites) });
 function resultado(f, c, n, antes) {
-  const q = S.sono.seq, k = cor(n), { cheios, mudas } = jardins(S.sono.noites), completou = cheios.length > antes.cheios.length, vieram = raridades(S.sono.noites).filter((x, i) => x.dia && !antes.raras[i].dia), fica = mudas.length, ganhou = !completou && fica > antes.mudas.length, perdeu = !completou && fica < antes.mudas.length;
+  const q = S.sono.seq, k = cor(n), { cheios, mudas, vistas, nasceu } = jardins(S.sono.noites), veio = POR_ID[nasceu.get(n.day)], completou = cheios.length > antes.cheios.length, vieram = raridades(S.sono.noites).filter((x, i) => x.dia && !antes.raras[i].dia), fica = mudas.length, ganhou = !completou && fica > antes.mudas.length, perdeu = !completou && fica < antes.mudas.length;
   const seguidas = q.atual === 1 ? 'Começou uma sequência nova.' : `São ${q.atual} noites seguidas.`, restam = fica ? ` ${fica === 1 ? 'Resta 1 planta' : `Restam ${fica} plantas`}.` : '';
-  const fecho = ganhou ? `Nasceu uma muda no terrário. ${q.atual ? seguidas : ''}` : perdeu ? `${antes.atual && !q.atual ? 'Os vaga-lumes e a última muda foram embora.' : 'A última muda foi embora.'}${restam} A próxima noite boa planta outra.`
-    : completou ? `Garrafão completo: as ${MAX_PLANTAS} plantas foram para a estante, e começa um novo. ${q.atual ? seguidas : ''}` : boa(n) ? (q.atual ? seguidas : 'Noite boa registrada.') : k === 'verde' ? 'Meta cumprida. Para as plantas e a sequência contam noites de 4 ou 5 ciclos.'
+  const fecho = ganhou ? `Nasceu uma muda no jarro. ${q.atual ? seguidas : ''}` : perdeu ? `${antes.atual && !q.atual ? 'Os vaga-lumes e a última muda foram embora.' : 'A última muda foi embora.'}${restam} A próxima noite boa planta outra.`
+    : completou ? `Jarro completo: as ${MAX_PLANTAS} plantas estão guardadas em Jarros, e começa um novo. ${q.atual ? seguidas : ''}` : boa(n) ? (q.atual ? seguidas : 'Noite boa registrada.') : k === 'verde' ? 'Meta cumprida. Para as plantas e a sequência contam noites de 4 ou 5 ciclos.'
       : k === 'vermelho' ? 'Não havia planta para perder. A próxima noite boa planta uma.' : antes.atual && !q.atual ? 'Os vaga-lumes foram embora, mas as plantas ficam.' : 'As plantas ficam como estavam.';
-  const r = el(`<div class="pilha resultado">${selo(k)}<h3>${COR_TXT[k]}</h3><p>${explica(n)}</p><p class="numeros"><b>${duracao(sonoMin(n))}</b> de sono, das ${hora(n.bed)} às ${hora(n.wake)}</p><p class="dica">${fecho}</p>${vieram.map((x) => `<div class="veio">${retratoDe(x)}<p><b>${x.nome}</b>${x.meta} noites seguidas: chegou para ficar.</p></div>`).join('')}<button type="button" class="bt forte">Ver o terrário</button></div>`);
+  const r = el(`<div class="pilha resultado">${selo(k)}<h3>${COR_TXT[k]}</h3><p>${explica(n)}</p><p class="numeros"><b>${duracao(sonoMin(n))}</b> de sono, das ${hora(n.bed)} às ${hora(n.wake)}</p><p class="dica">${fecho}</p>${veio && boa(n) ? `<div class="veio muda-nova">${retratoPlanta(veio)}<p><b>${veio.nome}</b>${antes.vistas.has(veio.id) ? veio.sobre : `Nova no compêndio: ${vistas.size} de ${ESPECIES.length}.`}</p></div>` : ''}${vieram.map((x) => `<div class="veio raridade">${retratoDe(x)}<p><b>${x.nome}</b>${x.meta} noites seguidas: chegou para ficar.</p></div>`).join('')}<button type="button" class="bt forte">Ver o terrário</button></div>`);
   $('h2', f.el).textContent = 'Registrado'; c.replaceWith(r); $('button', r).onclick = () => f.fechar(); $('button', r).focus({ preventScroll: true });
   f.fim.then(() => { chegou = vieram.map((x) => x.id); if (completou) guardado = cheios.at(-1); const tem = (l, m) => l.some((x) => x.dia === m.dia); if (ganhou) nova = (mudas.find((m) => !tem(antes.mudas, m)) || {}).dia || ''; if (perdeu) perdida = antes.mudas.find((m) => !tem(mudas, m)) || null; if (location.hash.startsWith('#/dormir') || !location.hash) telaDormir($('#dormir')); else location.hash = '#/dormir'; });
 }

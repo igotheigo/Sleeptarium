@@ -26,11 +26,11 @@ export async function telaResumo(raiz) {
   if (!location.hash.startsWith('#/resumo')) return;
   const atual = mes === S.sono.hoje.slice(0, 7); if (!atual) try { if (mes > (localStorage.getItem('sl-resumo') || '')) localStorage.setItem('sl-resumo', mes); } catch { /* so conveniencia */ }
   const ate = S.sono.noites.filter((n) => n.day.slice(0, 7) <= mes), fimDoMes = atual ? S.sono.hoje : ate.map((n) => n.day).sort().at(-1), seq = sequencia(ate, fimDoMes);
-  const cheio = jardins(ate).cheios.filter((j) => j.dia.startsWith(mes)).at(-1);      // completou um garrafao no mes: e ele que aparece
+  const cheio = jardins(ate).cheios.filter((j) => j.dia.startsWith(mes)).at(-1);      // completou um jarro no mes: e ele que aparece
   const raras = raridades(ate).filter((x) => x.dia?.startsWith(mes)), dif = r.antes === null ? 0 : r.sono - r.antes;
   const li = (a, b) => `<div><dt>${a}</dt><dd>${b}</dd></div>`, n = principais(S.sono.noites).get(r.melhor);
   $('.coluna', raiz).innerHTML = `<h2 class="titulo mes-titulo">${doMes(mes)[0].toUpperCase() + doMes(mes).slice(1)}</h2>${atual ? '<p class="dica ate-agora">O mês ainda não acabou: estes são os números até agora.</p>' : ''}
-    <div class="vidraria">${cheio ? terrario([], seq, { etiqueta: false, cheio: cheio.mudas }) : terrario(ate, seq)}</div>${cheio ? '<p class="dica centro-solto">O garrafão que você completou neste mês.</p>' : ''}
+    <div class="vidraria">${cheio ? terrario([], seq, { etiqueta: false, cheio: cheio.mudas }) : terrario(ate, seq)}</div>${cheio ? '<p class="dica centro-solto">O jarro que você completou neste mês.</p>' : ''}
     <p class="destaque"><b>${duracao(r.sono)}</b> de sono por noite, em média${r.antes === null ? '' : Math.abs(dif) < 10 ? `, igual a ${soMes(mesAntes(mes))}` : `. ${duracao(Math.abs(dif))} a ${dif > 0 ? 'mais' : 'menos'} que em ${soMes(mesAntes(mes))}`}.</p>
     <div class="cores-mes" role="img" aria-label="${r.cores.verde} verdes, ${r.cores.amarelo} amarelas, ${r.cores.vermelho} vermelhas">${['verde', 'amarelo', 'vermelho'].filter((k) => r.cores[k]).map((k) => `<span class="${k}" style="flex:${r.cores[k]}">${selo(k)}<b>${r.cores[k]}</b></span>`).join('')}</div>
     <h2>Melhor noite</h2><section class="grupo"><button type="button" class="linha melhor">${cara(n.face)}<span><b>${diaTxt(r.melhor)}</b><small>${COR_TXT[n.cor]}, ${duracao(n.wake - n.bed)} na cama. Acordou: ${NOMES[n.face].toLowerCase()}.</small></span>${ic('dir')}</button></section>
@@ -42,7 +42,7 @@ export async function telaResumo(raiz) {
 }
 
 /* leva o desenho da pagina para uma foto: cada peca recebe a cor ja calculada, porque a foto nao enxerga o estilo do app */
-const PECAS = ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'opacity', 'filter', 'font-size', 'font-weight', 'letter-spacing', 'text-anchor', 'stop-color', 'stop-opacity'];
+const PECAS = ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'opacity', 'filter', 'font-size', 'font-weight', 'letter-spacing', 'text-anchor', 'stop-color', 'stop-opacity'];
 export async function pintar(svg, mes, boas) {
   const c = svg.cloneNode(true), a = [svg, ...svg.querySelectorAll('*')], b = [c, ...c.querySelectorAll('*')];
   a.forEach((x, i) => { const e = getComputedStyle(x); b[i].setAttribute('style', PECAS.map((p) => `${p}:${e.getPropertyValue(p)}`).join(';') + (x.tagName === 'text' ? ';font-family:system-ui,sans-serif' : '')); });

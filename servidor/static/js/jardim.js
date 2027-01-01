@@ -1,58 +1,45 @@
-/* O terrario: um garrafao fechado. Noite boa (verde com 4 ou 5 ciclos) planta uma muda; noite vermelha leva embora a ultima que nasceu.
-   Amarela, verde de 1 a 3 ciclos e dia sem registro nao dao nem tiram. Com 28 o garrafao vai para a estante e comeca outro. Os vaga-lumes sao a sequencia: um por noite seguida. */
+/* O terrario: um jarro fechado. Noite boa (verde com 4 ou 5 ciclos) planta uma muda; noite vermelha leva embora a ultima que nasceu.
+   Amarela, verde de 1 a 3 ciclos e dia sem registro nao dao nem tiram. Com 28 o jarro e guardado e comeca outro. Quais plantas e onde: arranjo.js; os desenhos: plantas.js. Os vaga-lumes sao a sequencia: um por noite seguida. */
 import { boa, cor, principais, somaDias } from './sono.js';
-const LUGARES = [195, 140, 250, 168, 222, 112, 278, 181, 209, 126, 264, 154, 236, 96, 294, 188, 146, 244, 120, 270, 202, 174, 228, 104, 286, 160, 216, 134];
-export const MAX_PLANTAS = LUGARES.length;
+import { MAX_PLANTAS, chao, especie, jarro, sorte } from './arranjo.js';
+import { desenhar, lente, n1 as f } from './plantas.js';
+export { MAX_PLANTAS };
+/* de quem e o jardim: entra na semente, para cada pessoa ter jarros diferentes. estado.js avisa quando alguem entra */
+let dono = 0;
+export const deQuem = (id) => { dono = id; };
 const VAGA = [[150, 150], [236, 128], [196, 102], [272, 178], [112, 186], [214, 172], [172, 196], [250, 214], [134, 226]];
-const chao = (x) => 268 - 9 * Math.sin((x - 60) / 74) - 7 * Math.cos((x - 195) / 90);
-const teto = (x) => 104 + Math.pow(Math.abs(x - 195) / 143, 2.6) * 120;     // ate onde cabe antes do vidro
+/* tres familias de verde; quem esta no fundo escurece e esfria um pouco, para dar distancia */
+const V = [['#3f7d58', '#5b9a66', '#8dbf77'], ['#34705a', '#4b8f72', '#79b58f'], ['#5d8a45', '#7ca657', '#a9c973']];
+const FUNDO = { alta: 0.24, media: 0.1, flor: 0.03, baixa: 0, rasteira: 0 };
+const mistura = (c, k) => { if (!k) return c; const a = parseInt(c.slice(1), 16), b = 0x24504a, m = (d) => Math.round(((a >> d) & 255) * (1 - k) + ((b >> d) & 255) * k); return '#' + ((1 << 24) | (m(16) << 16) | (m(8) << 8) | m(0)).toString(16).slice(1); };
+/* retrato solto, para o compendio e as folhas; oculta = so a sombra de quem ainda nao nasceu */
+export function retratoPlanta(e, oculta) { const l = Math.max(112, 100 * e.larg + 12), a = 50 + l / 2; return `<svg class="raro ${oculta ? 'sombra' : ''}" viewBox="${f(-l / 2)} ${f(-a)} ${f(l)} ${f(l)}" aria-hidden="true">${desenhar(e.id, sorte('retrato ' + e.id), 100, V[0], (c) => c)}</svg>`; }
 
-function sorte(s) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822519) + 1831565813 | 0; return ((h ^ (h >>> 13)) >>> 0) / 4294967296; }; }
-const f = (x) => Math.round(x * 10) / 10;
-const lente = (x, y, g, l, w) => {             // folha: base em x,y, apontando para o angulo g (0 = para cima)
-  const a = (g - 90) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), tx = x + c * l, ty = y + s * l, mx = x + c * l * 0.45, my = y + s * l * 0.45;
-  return `M${f(x)} ${f(y)}Q${f(mx - s * w)} ${f(my + c * w)} ${f(tx)} ${f(ty)}Q${f(mx + s * w)} ${f(my - c * w)} ${f(x)} ${f(y)}z`;
-};
-const ponto = (p, t) => [0, 1].map((i) => (1 - t) * (1 - t) * p[0][i] + 2 * t * (1 - t) * p[1][i] + t * t * p[2][i]);
-const haste = (p, w, c) => `<path d="M${p[0].map(f)}Q${p[1].map(f)} ${p[2].map(f)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" fill="none"/>`;
-const V = [['#3f7d58', '#5b9a66'], ['#5d9356', '#7cb069'], ['#7ba457', '#9bc070'], ['#34705a', '#4b8f72']];
-const P = [['#ee9fb2', '#f4c65f'], ['#c3a6e2', '#f6dd96'], ['#f6e6c8', '#eeb04f'], ['#f0b27c', '#8a4b2e']];
-
-const ESPECIES = {
-  samambaia(r, h, [a, b]) { let s = ''; const k = 5; for (let i = 0; i < k; i++) { const g = (i / (k - 1) - 0.5) * 2, al = h * (1 - Math.abs(g) * 0.35) * (0.9 + r() * 0.15), p = [[0, 0], [g * h * 0.16, -al * 0.75], [g * h * 0.62, -al * 0.82 + Math.abs(g) * h * 0.16]]; let d = ''; for (let j = 2; j < 11; j++) { const t = j / 11, q = ponto(p, t), v = ponto(p, t + 0.02), ang = Math.atan2(v[1] - q[1], v[0] - q[0]) * 180 / Math.PI + 90, l = h * 0.17 * Math.sin(Math.PI * (0.18 + t * 0.8)); d += lente(q[0], q[1], ang - 62, l, l * 0.3) + lente(q[0], q[1], ang + 62, l, l * 0.3); } s += haste(p, 1.6, a) + `<path d="${d}" fill="${i % 2 ? a : b}"/>`; } return s; },
-  capim(r, h, [a, b]) { let s = ''; for (let i = 0; i < 7; i++) { const g = (i - 3) * 9 + (r() - 0.5) * 8, l = h * (0.95 - Math.abs(i - 3) * 0.12) * (0.85 + r() * 0.2); s += `<path d="${lente((i - 3) * 1.6, 0, g, l, h * 0.055 + 1)}" fill="${i % 2 ? a : b}"/>`; } return s; },
-  cogumelo(r, h) { const c = r() < 0.5 ? ['#e9a673', '#c98050'] : ['#d9c2e8', '#b094c6']; let s = ''; for (const [x, k] of [[-h * 0.2, 0.6], [h * 0.24, 0.44], [0, 0.9]]) { const l = h * 0.62 * k, w = h * 0.34 * k; s += `<path d="M${f(x - w * 0.24)} 0Q${f(x - w * 0.1)} ${f(-l * 0.6)} ${f(x - w * 0.16)} ${f(-l)}H${f(x + w * 0.16)}Q${f(x + w * 0.1)} ${f(-l * 0.6)} ${f(x + w * 0.24)} 0z" fill="#efe3cf"/><path d="M${f(x - w)} ${f(-l)}C${f(x - w * 0.95)} ${f(-l - w * 1.25)} ${f(x + w * 0.95)} ${f(-l - w * 1.25)} ${f(x + w)} ${f(-l)}Q${f(x)} ${f(-l + w * 0.34)} ${f(x - w)} ${f(-l)}z" fill="${c[0]}"/><path d="M${f(x + w * 0.1)} ${f(-l - w * 0.93)}C${f(x + w * 0.8)} ${f(-l - w * 0.85)} ${f(x + w)} ${f(-l - w * 0.4)} ${f(x + w)} ${f(-l)}Q${f(x + w * 0.6)} ${f(-l + w * 0.14)} ${f(x + w * 0.3)} ${f(-l + w * 0.16)}Q${f(x + w * 0.5)} ${f(-l - w * 0.5)} ${f(x + w * 0.1)} ${f(-l - w * 0.93)}z" fill="${c[1]}"/>`; } return s; },
-  larga(r, h, [a, b]) { let s = ''; for (const [g, k] of [[-58, 0.72], [60, 0.68], [-28, 0.92], [32, 0.88], [2, 1]]) { const l = h * k * 0.95, a2 = (g - 90) * Math.PI / 180; s += `<path d="${lente(0, 0, g, l, l * 0.36)}" fill="${Math.abs(g) > 40 ? a : b}"/>` + `<path d="M0 0L${f(Math.cos(a2) * l * 0.86)} ${f(Math.sin(a2) * l * 0.86)}" stroke="#e9b7bd" stroke-width="1.300" stroke-linecap="round"/>`; } return s; },
-  flor(r, h, [a, b], [p, m]) { let s = `<path d="${lente(0, 0, -52, h * 0.4, h * 0.09)}${lente(0, 0, 50, h * 0.42, h * 0.09)}" fill="${a}"/>`; for (const [x, k] of [[-0.3, 0.68], [0.3, 0.78], [0, 1]]) { const pt = [[0, 0], [x * h * 0.2, -h * k * 0.6], [x * h, -h * k * 0.88]], [tx, ty] = pt[2], z = Math.min(8.5, h * 0.115 * (0.8 + k * 0.3)); s += haste(pt, 1.8, b); let pe = ''; for (let i = 0; i < 5; i++) pe += `<ellipse cx="0" cy="${f(-z * 1.05)}" rx="${f(z * 0.68)}" ry="${f(z)}" transform="rotate(${i * 72})"/>`; s += `<g transform="translate(${f(tx)} ${f(ty)}) rotate(${f(r() * 60)})"><g fill="${p}">${pe}</g><circle r="${f(z * 0.55)}" fill="${m}"/></g>`; } return s; },
-  suculenta(r, h, [a, b]) { let s = ''; const q = h * 0.62; for (const [n, k, c] of [[7, 1, a], [5, 0.74, b], [3, 0.46, '#c9dca0']]) for (let i = 0; i < n; i++) s += `<path d="${lente(0, -1, (i / (n - 1) - 0.5) * 156, q * k, q * k * 0.3)}" fill="${c}"/>`; return s; },
-  coracao(r, h, [a, b]) { let s = ''; for (const [g, k] of [[-0.55, 0.62], [0.5, 0.74], [-0.2, 0.9], [0.14, 1]]) { const pt = [[0, 0], [g * h * 0.1, -h * k * 0.55], [g * h * 0.8, -h * k * 0.8]], z = h * 0.2 * (0.75 + k * 0.3), [x, y] = pt[2]; s += haste(pt, 1.5, a) + `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(g * 50 + 180)}) scale(${f(z) / 10})"><path d="M0-10C6-4 10 0 8.500 4.500 7.300 8 2.500 8 0 4.500-2.500 8-7.300 8-8.500 4.500-10 0-6-4 0-10z" fill="${b}"/><path d="M0-10C6-4 10 0 8.500 4.500 7.300 8 2.500 8 0 4.500z" fill="${a}"/></g>`; } return s; },
-};
-const ORDEM = ['samambaia', 'flor', 'larga', 'cogumelo', 'coracao', 'capim', 'suculenta'];
-const ALTO = { samambaia: 1, flor: 0.95, larga: 0.72, cogumelo: 0.5, coracao: 0.9, capim: 0.8, suculenta: 0.55 };
-
-/* percorre as noites e devolve os garrafoes completos (guardados na estante, ninguem tira mais nada deles) e as mudas do atual.
-   Muda: da mais velha para a mais nova. idade = noites boas desde que nasceu (cresce com elas) */
+/* percorre as noites e devolve os jarros completos (guardados, ninguem tira mais nada deles), as mudas do atual e o que ja nasceu.
+   Muda: da mais velha para a mais nova. idade = noites boas desde que nasceu (cresce com elas).
+   vistas = compendio: especie -> dias em que nasceu, mesmo que tenha ido embora. nasceu = dia -> especie */
 export function jardins(noites) {
-  const cheios = []; let mudas = [];
+  const cheios = [], vistas = new Map(), nasceu = new Map(); let mudas = [];
   for (const n of [...principais(noites).values()].sort((a, b) => (a.day < b.day ? -1 : 1))) {
     if (boa(n)) {
-      for (const p of mudas) p.idade++; mudas.push({ dia: n.day, i: mudas.length, idade: 0 });
+      const k = cheios.length, i = mudas.length, { id } = especie(dono, k, i);
+      if (!vistas.has(id)) vistas.set(id, []); vistas.get(id).push(n.day); nasceu.set(n.day, id);
+      for (const p of mudas) p.idade++; mudas.push({ dia: n.day, k, i, idade: 0, id });
       if (mudas.length === MAX_PLANTAS) { cheios.push({ dia: n.day, mudas: mudas.map((p) => ({ ...p, idade: 7 })) }); mudas = []; }
     } else if (cor(n) === 'vermelho') mudas.pop();
   }
-  return { cheios, mudas };
+  return { cheios, mudas, vistas, nasceu };
 }
 export const plantas = (noites) => jardins(noites).mudas;
-function muda({ dia, i, idade }) {
-  const r = sorte(dia + i), x = LUGARES[i] + (r() - 0.5) * 7, y = chao(x), esp = ORDEM[i % ORDEM.length], cabe = Math.min(150, y - teto(x));
-  const fila = i % 3, cresce = 0.62 + 0.38 * Math.min(1, idade / 7), h = cabe * ALTO[esp] * [0.98, 0.74, 0.56][fila] * cresce;
-  return { y: y + fila * 7, html: `<g class="muda" data-dia="${dia}" transform="translate(${f(x)} ${f(y + 3 + fila * 7)})"><g class="cresce">${ESPECIES[esp](r, h, V[Math.floor(r() * V.length)], P[Math.floor(i / ORDEM.length) % P.length])}</g></g>` };
+function muda({ dia, k, i, idade }) {
+  const l = jarro(dono, k).lugares[i], y = chao(l.x) + 3 + l.dy, h = l.h * (0.62 + 0.38 * Math.min(1, idade / 7)), q = FUNDO[l.g];
+  return { y, html: `<g class="muda" data-dia="${dia}" transform="translate(${f(l.x)} ${f(y)})"><g class="cresce"><g transform="rotate(${f(l.deita)}) scale(${l.vira} 1)">${desenhar(l.id, sorte(`${dono}:${k}:${i}`), h, V[l.tom].map((c) => mistura(c, q)), (c) => mistura(c, q * 0.7))}</g></g></g>` };
 }
 const VIDRO = 'M163 40V64C163 86 149 94 128 106 79 134 52 170 52 218 52 288 92 334 146 338H244C298 334 338 288 338 218 338 170 311 134 262 106 241 94 227 86 227 64V40z';
 const seixos = (() => { const r = sorte('seixos'); let s = ''; for (let i = 0; i < 46; i++) s += `<ellipse cx="${f(78 + r() * 234)}" cy="${f(318 + r() * 17)}" rx="${f(6 + r() * 6)}" ry="${f(4 + r() * 3)}" fill="${['#9a9182', '#b5ab99', '#7f786c', '#c9bfab'][Math.floor(r() * 4)]}"/>`; return s; })();
 const musgo = (() => { let s = ''; for (const [x, l] of [[86, 20], [118, 26], [160, 18], [206, 24], [250, 20], [286, 26], [316, 16]]) s += `<ellipse cx="${x}" cy="${f(chao(x) + 8)}" rx="${l}" ry="9"/>`; return s; })();
 
-/* ---------------- raridades: chegam na primeira vez que a sequencia alcanca a meta, e ficam para sempre no garrafao atual */
+/* ---------------- raridades: chegam na primeira vez que a sequencia alcanca a meta, e ficam para sempre no jarro atual */
 const FICHAS = [
   { id: 'caracol', nome: 'Caracol', meta: 7, lugar: [104, 283], sobre: 'Anda pelo musgo sem pressa nenhuma.' },
   { id: 'sapinho', nome: 'Sapinho pingo-de-ouro', meta: 14, lugar: [288, 284], sobre: 'Na Mata Atlântica, cabe na ponta de um dedo.' },
@@ -70,13 +57,13 @@ export function raridades(noites) {            // com o dia em que cada uma cheg
   return FICHAS.map((x) => ({ ...x, dia: dia[x.id] || null }));
 }
 const bicho = (x, l) => `<g class="bicho" data-b="${x.id}" transform="translate(${x.lugar.join(' ')})"><g class="cresce"><g transform="scale(1.12)">${BICHOS[x.id](l)}</g></g></g>`;
-/* retrato solto, para a estante; antes de chegar, so a sombra dela */
+/* retrato solto, para o compendio; antes de chegar, so a sombra dela */
 export function retratoDe(x) { const id = 'r' + ++conta, cai = x.id === 'flor'; return `<svg class="raro ${x.dia ? '' : 'sombra'}" viewBox="${cai ? '-38 -16 76 92' : '-32 -40 64 52'}" aria-hidden="true"><defs><radialGradient id="${id}"><stop offset="0" stop-color="var(--lume)" stop-opacity="${x.dia ? 0.7 : 0}"/><stop offset="1" stop-color="var(--lume)" stop-opacity="0"/></radialGradient></defs>${BICHOS[x.id](id)}</svg>`; }
 
 /* vico: 1 = cheio; menos que isso, plantas mais palidas e curvadas */
 let conta = 0;
 export const vicoDe = (seq) => (!seq.total ? 1 : seq.atual >= 3 ? 1 : [0.4, 0.7, 0.85][seq.atual]);
-/* cheio: mudas de um garrafao da estante, no lugar do atual. indo: muda que acabou de ser perdida, ainda desenhada para a pessoa ver ela ir embora */
+/* cheio: mudas de outro jarro, no lugar do atual. indo: muda que acabou de ser perdida, ainda desenhada para a pessoa ver ela ir embora */
 export function terrario(noites, seq, { etiqueta = true, indo = null, cheio = null } = {}) {
   const ps = [...(cheio || plantas(noites)), ...(indo ? [indo] : [])].map(muda).sort((a, b) => a.y - b.y), v = vicoDe(seq), vl = cheio ? [] : VAGA.slice(0, Math.min(seq.atual, VAGA.length)), rs = cheio ? [] : raridades(noites).filter((x) => x.dia);
   const id = 't' + ++conta, txt = seq.atual === 1 ? 'noite boa' : 'noites seguidas';

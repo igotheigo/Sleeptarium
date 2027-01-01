@@ -8,7 +8,8 @@ Assistente de sono para servidor próprio. Você escolhe de 1 a 5 ciclos, toca e
 - **Lembretes:** hora de deitar e "esqueci de marcar", no app instalado pelo Chrome. Não são despertador. A VM precisa de internet para mandar.
 - **Calendário:** verde se acordou no fim do ciclo escolhido (30 min para mais ou para menos), amarelo no fim do ciclo vizinho, vermelho no resto.
 - **Sequência:** noites verdes seguidas de 4 ou 5 ciclos.
-- **Terrário:** com 28 plantas o garrafão vai para a estante e começa outro. Com 7, 14 e 30 noites seguidas chega uma raridade, que fica para sempre.
+- **Terrário:** são 40 plantas, 33 brasileiras e 7 inventadas. Cada jarro é sorteado com 28 delas, em uma paisagem própria; ao encher, fica guardado e começa outro, com as 12 que faltaram. Com 7, 14 e 30 noites seguidas chega uma raridade, que fica para sempre.
+- **Jarros:** todos os seus jarros e o compêndio, que se completa conforme as plantas nascem.
 - **Resumo do mês:** média de sono, melhor noite, o que mais atrapalhou e uma imagem do terrário para guardar.
 - **Diário de sonhos:** anotação opcional ao acordar, que só a pessoa vê no app.
 - **Padrões:** tela antes de deitar, hora de deitar, regularidade, fim de ciclo. Só mostra o que tem noites suficientes e diferença clara. Sugere outro tamanho de ciclo se o seu parecer diferente.

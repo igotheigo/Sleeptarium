@@ -2,6 +2,7 @@
    e vao para o servidor assim que ele responder, na mesma ordem. O servidor reconhece repeticao pelo id. */
 import { $, S, api, aviso, novoId } from './nucleo.js';
 import { agoraMin, cor, diaDe, dormidos, sequencia } from './sono.js';
+import { deQuem } from './jardim.js';
 
 let srv = null, fila = [], ocupado = false, tentar = 0;
 const le = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
@@ -20,7 +21,7 @@ function aplica(s, op) {
   return s;
 }
 function recompor() {
-  if (!srv || !S.user) return;
+  if (!srv || !S.user) return; deQuem(S.user.id);
   const s = fila.reduce(aplica, structuredClone(srv)); s.hoje = diaDe(agoraMin());
   if (fila.length || s.hoje !== srv.hoje) s.seq = sequencia(s.noites, s.hoje);
   S.sono = s; grava('sl-estado', { user: S.user, sono: srv }); grava(chaveFila(), fila.length ? fila : null);

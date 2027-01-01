@@ -55,3 +55,18 @@ Pedido do Igor: ideias 2, 3 e 5 da lista. Ele já pediu a próxima etapa: 40 pla
 **Achado nos testes:** sonho anotado no segundo sono do mesmo dia não aparecia na folha do dia nem na contagem. Corrigido.
 
 **NÃO verificado:** compartilhar a imagem no Moto; se o Kopia da VM já leva `/root/sleeptarium`.
+
+## 01/01/2027 - versão 1.5: 40 plantas, jarros procedurais e compêndio
+Decisões do Igor: estações na gaveta; plantas brasileiras com inventadas; aba nova "Jarros" ao lado de Padrões, com o compêndio dentro.
+
+- **40 espécies** (`plantas.js`): 7 altas, 11 folhagens, 9 flores, 9 baixas, 4 rasteiras; 7 inventadas.
+- **Regra** (`arranjo.js`): baralho de 28 com cota por grupo, as 12 de fora abrem o jarro seguinte (nascem nas 13 primeiras noites boas dele); seis paisagens, sem repetir em seguida; cada muda prova 30 lugares e fica no de melhor nota. Semente = conta + número do jarro. O jarro inteiro é decidido antes, então planta nova não mexe nas outras.
+- **Aba Jarros:** o atual e os completos; compêndio com as 40 (sombra para quem ainda não nasceu) e as raridades. Planta que foi embora continua no compêndio. A estante e o botão dela na aba Dormir saíram. O ícone de Dormir virou uma lua, e o jarro passou para a aba nova.
+- Ao salvar uma noite boa, aparece qual planta nasceu. A folha do dia também diz.
+- Jarros que já existiam mudam de aparência uma vez, nesta versão. Nada no banco nem no servidor mudou.
+
+**Medido:** 1.600 jarros no teste (3.000 na bancada): nenhuma repetição, 12 novas em cada seguinte, nenhum lado com mais de 70% do verde, nada acima do vidro.
+**Achado:** a tela de quem está deitado se refazia inteira a cada 5 s, porque os ids do desenho mudavam. Corrigido, com teste.
+**Para saber:** preencher como vermelha uma noite esquecida pode tirar do compêndio a última planta, porque tudo é recalculado do histórico.
+
+**NÃO verificado:** fluidez no Moto.

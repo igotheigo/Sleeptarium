@@ -1,19 +1,19 @@
-/* Liga as telas: entrar, as tres abas, ajustes e a tela de quem esta deitado, que cobre tudo. */
+/* Liga as telas: entrar, as quatro abas, ajustes e a tela de quem esta deitado, que cobre tudo. */
 import { $, S, api, aplicarTema, aviso, comPendentes, el, ic } from './nucleo.js';
 import { doAparelho, drenar, receber } from './estado.js';
 import { telaDormir, telaSono } from './dormir.js';
 import { telaCalendario } from './calendario.js';
-import { telaEstante } from './estante.js';
+import { telaJarros } from './jarros.js';
 import { telaResumo, telaSonhos } from './resumo.js';
 import { telaPadroes } from './padroes.js';
 import { conferir } from './lembretes.js';
 import { telaAjustes, telaContas, telaEntrar } from './ajustes.js';
 
 const t = (id) => document.getElementById(id);
-const TELAS = ['entrar', 'dormir', 'calendario', 'padroes', 'estante', 'resumo', 'sonhos', 'ajustes', 'contas'];
-const ABAS = [['dormir', 'Dormir'], ['calendario', 'Calendário'], ['padroes', 'Padrões']];
-const OUTRAS = { resumo: telaResumo, sonhos: telaSonhos, estante: telaEstante, ajustes: telaAjustes, contas: telaContas };
-const DESENHO = { dormir: telaDormir, calendario: telaCalendario, padroes: telaPadroes };
+const TELAS = ['entrar', 'dormir', 'calendario', 'padroes', 'jarros', 'resumo', 'sonhos', 'ajustes', 'contas'];
+const ABAS = [['dormir', 'Dormir'], ['calendario', 'Calendário'], ['padroes', 'Padrões'], ['jarros', 'Jarros']];
+const OUTRAS = { resumo: telaResumo, sonhos: telaSonhos, ajustes: telaAjustes, contas: telaContas };
+const DESENHO = { dormir: telaDormir, calendario: telaCalendario, padroes: telaPadroes, jarros: telaJarros };
 t('abas').innerHTML = ABAS.map(([id, n]) => `<a href="#/${id}">${ic(id)}<span>${n}</span></a>`).join('');
 let atual = '';
 
