@@ -1,7 +1,7 @@
 # Sleeptarium - instala ou atualiza na VM, com https pelo Tailscale. Cole tudo e de Enter.
 bash <<'INSTALAR'
 # Sleeptarium - instalacao na VM. Roda dentro do bloco colavel (bash <<'INSTALAR').
-REV=443767f511b9c5026e61f28386de96167eadc270
+REV=1ef978c5618a046c78ee7aa01b03ad3e5f2278b2
 REPO=igotheigo/Sleeptarium
 IP=${SL_IP:-100.80.17.50}
 BASE=${SL_BASE:-/root/sleeptarium}
@@ -65,13 +65,13 @@ d28851c402584e30c803ae7ad3619a2ce6f2d3ebea6f91bdb1cdc1a31bf0bd8f  static/icones/
 3fe8fb58f1b44bf12f3ab681b45849dc19e8716532afa1f037c92737e06ca021  static/index.html
 18abc5e05e3aa3cfb16a7c6ec1e3205ae636816c6f3030210aa299df916f1b00  static/js/ajustes.js
 b6d1515ba70ee88cc6351f6d091c9fcb31604d8e696a37dd2bbe8ae48899131f  static/js/app.js
-0f0da039f3959a61ebf52c6c85aa694c4d5ad2638b9992614d10351e5828ee67  static/js/arranjo.js
+fafca957d58766860cea08db009a59fdcc0ae86e5b36686f5832fa6dcc0152a3  static/js/arranjo.js
 cfca6d207908d1e61c4cf81498c4a0cec28ce0be3d9c70c092898d2d301b1890  static/js/calendario.js
 4012cb0fbff273ef7b753df3cc906380396b34a97964e304af13e40dd16fbf80  static/js/caras.js
 1f32c037fff1565fc2cd711a4b11bb10fce1b84a46140f84ee3dede9254dabdd  static/js/dormir.js
 49e3c057c726ffcd2ecdc070cdcce8d51ee8a60c1ce056efdb075a13d1adaeef  static/js/estado.js
-e6397471b392bda5887fa68f7fbff355f8fdd63887f3e262f6795696ff18d7e1  static/js/jardim.js
-a2175a97a0169541f85a488984217b6b83c2370c30092bea335299017b32e705  static/js/jarros.js
+b267bdc80b4b69a3627cb679dbf82067f519c13c1f1dc20326f9b521cf8c8825  static/js/jardim.js
+363fb99238d4d981ba0b20e3bb0b099e90abe1001db3bbb652317ce10732fa39  static/js/jarros.js
 d744204216288b035da1d3e3d333f868be90a822d8467e439111011a7dd62605  static/js/lembretes.js
 ddc3497abc7361cb8b5bea79b4fffb56eace0a9fe85014f15d2906eafac441f2  static/js/nucleo.js
 7855f343988238ab984336b6340ed996a48836489e52eb0ee2f1201765f89f97  static/js/padroes.js
