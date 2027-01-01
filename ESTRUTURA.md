@@ -1,0 +1,22 @@
+# Onde fica cada coisa
+
+**servidor/sono.py** - as regras, sem banco nem rede: cor, sequência, tempo para pegar no sono, ajuste do ciclo, padrões.
+**servidor/app.py** - contas, ADM, registros (Flask + SQLite em `/data/sleeptarium.db`), `--nova-senha`. Uma tabela `sleeps` para noites e cochilos; horários em minutos desde 1970. `day` é o dia em que a pessoa acordou, no fuso do aparelho.
+
+**servidor/static/js/**
+- `app.js` - liga as telas (rotas `#/dormir`, `#/calendario`, `#/padroes`, `#/ajustes`, `#/contas`)
+- `nucleo.js` - pedidos ao servidor, preferências, temas, molas, folhas (painéis), avisos, ícones
+- `estado.js` - o que foi registrado e a fila sem internet
+- `sono.js` - a mesma conta de `sono.py` no aparelho, horas e frases
+- `dormir.js` - aba Dormir, tela de quem está deitado, folhas de acordar, noite esquecida e cochilo
+- `calendario.js` - mês que desliza e a folha de um dia
+- `padroes.js` - achados e gráficos
+- `jardim.js` / `caras.js` - terrário e as cinco carinhas
+- `ajustes.js` - entrar, ajustes, contas
+
+**servidor/static/css/** - `base.css` (temas, vidro, botões, folhas), `telas.css`
+**servidor/static/sw.js** - abre sem internet; o servidor troca `__VERSAO__` pela marca dos arquivos
+**testes/** - `test_regras.py`, `test_servidor.py`, `test_tela.py` (navegador), `apoio.py` (relógio de mentira)
+**instalacao/** - `instalar.sh` (roda na VM), `fixar_versao.py` (fixa commit e sha256), `make_block.py` (gera `sleeptarium-bloco.txt`), `tests/`
+
+Publicar versão: commit do código, `python instalacao/fixar_versao.py`, `python instalacao/make_block.py`, testes do instalador, commit e push.

@@ -1,0 +1,26 @@
+# Sleeptarium
+
+Assistente de sono para servidor próprio. Você escolhe de 1 a 5 ciclos, toca em **Deitei** e, de manhã, em **Acordei agora** com uma carinha de como acordou. Cada noite boa planta uma muda no seu terrário.
+
+- **Ciclos:** 1:30 cada, mais o tempo para pegar no sono. O app mostra a hora de acordar e o fim de cada ciclo.
+- **Calendário:** verde se acordou no fim do ciclo escolhido (30 min para mais ou para menos), amarelo no fim do ciclo vizinho, vermelho no resto.
+- **Sequência:** noites verdes seguidas de 4 ou 5 ciclos.
+- **Padrões:** tela antes de deitar, hora de deitar, regularidade, fim de ciclo. Só mostra o que tem noites suficientes e diferença clara. Sugere outro tamanho de ciclo se o seu parecer diferente.
+- **Esqueceu de marcar?** Escolha o horário em que acordou, ou preencha um dia sem registro (até 7 dias). O que já foi registrado não muda.
+- **Sem internet:** abre, registra e envia quando a conexão volta.
+- **Contas:** o administrador cria as contas e não vê o sono de ninguém.
+
+Não é aparelho médico e não diagnostica nada.
+
+## Instalar na VM
+
+Cole `instalacao/sleeptarium-bloco.txt` no terminal. Ele baixa esta versão, confere os arquivos, sobe o container só no IP do Tailscale e liga o https. O primeiro acesso cria a conta de administrador.
+
+Esqueceu a senha: `docker exec sleeptarium python app.py --nova-senha USUARIO`
+
+Backup: a pasta `data` ao lado de `app` tem tudo (`/root/sleeptarium/data`).
+
+## Rodar no computador
+
+    pip install -r servidor/requirements.txt
+    SL_DATA=./dados python servidor/app.py     # http://localhost:8090
