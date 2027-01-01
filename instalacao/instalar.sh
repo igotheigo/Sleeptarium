@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # Sleeptarium - instalacao na VM. Roda dentro do bloco colavel (bash <<'INSTALAR').
-REV=f739c62f83d5d0e8299e32d9323cb3b1801a6776
+REV=ea3335a66d0ab64b066445c6d49b1b05f4bc44fa
 REPO=igotheigo/Sleeptarium
 IP=${SL_IP:-100.80.17.50}
 BASE=${SL_BASE:-/root/sleeptarium}
@@ -47,30 +47,33 @@ if curl -fsSL --max-time 180 -o "$TMP/src.tgz" "https://codeload.github.com/$REP
 mkdir -p "$TMP/src"
 tar -xzf "$TMP/src.tgz" -C "$TMP/src" --strip-components=2 --wildcards '*/servidor/*' 2>/dev/null
 cat > "$TMP/manifest" <<'MANIFESTO'
-ba7a1ad8d09a66a469a1e2725bc28d5d0a9d9eccc2d0b4eeaf5080430bde0658  Dockerfile
-91a2e6cc17ae27e793d3512177da33785d5f872a72b8efdb4a7017ff86a82e11  app.py
-ed1ea0dbc618f7bf809e3962d1e4a89fc41960a993aea7c5476d9f3bc560ad65  requirements.txt
-5e793903e4ed420c6b36d723f43faa7b492bdf4a0fbdf43f698889c7c2337a35  sono.py
-455ed84ae442ddc96f6424c1a1e7442eab7c80a921c873ae677d5fe0549b2f6d  static/css/base.css
-738b1cc261edadb81296bd48a00e96dc7711c15cc5dd0513e06f78cc229e41cf  static/css/telas.css
+943cc648b9ea8a773bd1308c73bf05ae42b2250431e1fd50b526dbc79b21eb0e  Dockerfile
+7ef35f10494d54a0adc26c5b8b4fe3f2fdc7f638981aa9c69719bf27ed348c23  app.py
+5621e94eb6cba4a57774d584eac35b8f80c3c30c2ef4368180732a8ac82c0c45  avisos.py
+49d4dae2a6233d2ff918876941793c2253d889a89c2d0b66fc8bb8f05c17f35a  requirements.txt
+6ea0a73c85dd5392bf22529fbbba4c63a14fe80419dab1cdcf809e58007f5fc1  sono.py
+9b8f85e4491c8633cb1d3ceaaed5af6a235e0a6804a8e62db3e72404cb8cce2e  static/css/base.css
+847d67ab8612259a1e2f96775e9f4ba8417a737682900acbc79aa490feb47102  static/css/telas.css
 cf237adc28443909f5d438e570504b71a00dbe7b21c8954c337cbd4c941b132b  static/icones/apple-180.png
 fe660b113dea84f652ca4a7a941913a58f3376aca6ebc24346a19d6e04e2ccfc  static/icones/icone-192.png
 fc54ee68b326439242fdb50d805bfe8eee23212e73f69f1627f0b274fa55c1dc  static/icones/icone-512.png
 9974231e552b00b42608c05199490f2fd830acbd4ada34ade6906eb6460bc4ea  static/icones/icone-mascara-512.png
 d28851c402584e30c803ae7ad3619a2ce6f2d3ebea6f91bdb1cdc1a31bf0bd8f  static/icones/icone.svg
+0ad9286d67b1e3be95d3ee5cc16687a53f08b758fffec6953c53921ea71d26bc  static/icones/selo-96.png
 73ae81eecb3fb85d911e7bc3a58a73c10d1a9b2a80d54cc4fbc54717324b64a3  static/index.html
-e221c874324927f2cf4e1059981516308a7b61c8e1adf4b6f287f561f246d86f  static/js/ajustes.js
-20bc281e1180a173bf1024a7629048b8c5823498ebdb5a01b0f230c42bc589e5  static/js/app.js
-4ace8f11a34f0ff6b979c533e398578598d51f23b843cfe43f059d79105fad7b  static/js/calendario.js
+af30c517c1fa373952ad17f780ff0cdbf111f58b9c1c12d6564121cba8b1eba8  static/js/ajustes.js
+a7afdf14f77d083a1ce2b80bfaa924ac9e61478624b998d50b276b17bc318683  static/js/app.js
+8fcf611c772dab9b31454f77020ebb85dafdc23f886731d65cfb3b53250406b5  static/js/calendario.js
 4012cb0fbff273ef7b753df3cc906380396b34a97964e304af13e40dd16fbf80  static/js/caras.js
-2af9e5a0a7cecaa44e1b73f2b2e6edffe88c2df9e2a2731a40034973ad2c9935  static/js/dormir.js
-22432bbe8fc353aed77bed3c92f015a90d65b668af73dd42c2f8f5bdec8f08be  static/js/estado.js
+e9b901ba9bb10174074e1d69d65e54336dd038cac2e30e9330c0c6b54aaa636a  static/js/dormir.js
+787956b4a20b0df20e2c1441c411d71a246889ed7f454b483a0e458fe39136aa  static/js/estado.js
 7272600c815d1bee254038ae6c037bcf432163f85202b0aca9b7cbd49c5d36a9  static/js/jardim.js
+d744204216288b035da1d3e3d333f868be90a822d8467e439111011a7dd62605  static/js/lembretes.js
 cb716737da446a6ec8405684361d35da37a3f48f8fe0904c379fa6063c4810cd  static/js/nucleo.js
-a1758aa4b7ae3c2c8c8284230a1ce4bccaa6b7e03d831a264dd5ff4d5392f091  static/js/padroes.js
-9f6dc31dfbb1df5920e71e825ec69bba7f35f54a91c13a90e97adcebb9757b5f  static/js/sono.js
+7855f343988238ab984336b6340ed996a48836489e52eb0ee2f1201765f89f97  static/js/padroes.js
+3a81e3e3900ec8e4a2f21084698414b59216faa395b4e7a6e8ac5bc5cdbc8a28  static/js/sono.js
 e50a6cfc46d3fb8bdb98b9766e09ae43de771f355af3c6f96dd757180f12fb6f  static/manifest.webmanifest
-4dd11fe4acb78ea3d49311d4f0c1469edcef1d09ce6dae6b41cd92667bc94694  static/sw.js
+b1425277215598014c0869bb7e4979f1a0b4fc7444dbe0ee578942b608904197  static/sw.js
 MANIFESTO
 if (cd "$TMP/src" && sha256sum --quiet -c "$TMP/manifest" > "$TMP/chk" 2>&1); then :; else
   echo "ERRO: arquivos baixados nao conferem:"; head -5 "$TMP/chk"; echo "Nada foi alterado."; exit 1; fi
