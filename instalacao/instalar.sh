@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # Sleeptarium - instalacao na VM. Roda dentro do bloco colavel (bash <<'INSTALAR').
-REV=1ef978c5618a046c78ee7aa01b03ad3e5f2278b2
+REV=e56d46538c9c4c77c61e595ca73b46c4ec85c1f4
 REPO=igotheigo/Sleeptarium
 IP=${SL_IP:-100.80.17.50}
 BASE=${SL_BASE:-/root/sleeptarium}
@@ -54,7 +54,7 @@ c5ca0e3f13aeefd7017b6f7312e8e72673ca27bb262e954a5b48a29af6d7b654  app.py
 49d4dae2a6233d2ff918876941793c2253d889a89c2d0b66fc8bb8f05c17f35a  requirements.txt
 0e1e8c9c8af6e3e85a42e1ed413727251a4e6413b4cd485567051ec8d0d6a723  sono.py
 9b8f85e4491c8633cb1d3ceaaed5af6a235e0a6804a8e62db3e72404cb8cce2e  static/css/base.css
-cf6b60a5cb6b4fb9d2c869e3aa3df45b098b8652329d228ae525b9d6652c7832  static/css/telas.css
+d457b8b81c26ad4c7453ed3f560a7edb28de68ca495ee2bab619d52f620dedd7  static/css/telas.css
 cf237adc28443909f5d438e570504b71a00dbe7b21c8954c337cbd4c941b132b  static/icones/apple-180.png
 fe660b113dea84f652ca4a7a941913a58f3376aca6ebc24346a19d6e04e2ccfc  static/icones/icone-192.png
 fc54ee68b326439242fdb50d805bfe8eee23212e73f69f1627f0b274fa55c1dc  static/icones/icone-512.png
@@ -67,12 +67,12 @@ b6d1515ba70ee88cc6351f6d091c9fcb31604d8e696a37dd2bbe8ae48899131f  static/js/app.
 fafca957d58766860cea08db009a59fdcc0ae86e5b36686f5832fa6dcc0152a3  static/js/arranjo.js
 cfca6d207908d1e61c4cf81498c4a0cec28ce0be3d9c70c092898d2d301b1890  static/js/calendario.js
 4012cb0fbff273ef7b753df3cc906380396b34a97964e304af13e40dd16fbf80  static/js/caras.js
-1f32c037fff1565fc2cd711a4b11bb10fce1b84a46140f84ee3dede9254dabdd  static/js/dormir.js
+7d3e5f869410e2c43d3599d5b9ca5ff9f5125f6b4864a0e7f0b55145d6373a12  static/js/dormir.js
 49e3c057c726ffcd2ecdc070cdcce8d51ee8a60c1ce056efdb075a13d1adaeef  static/js/estado.js
 b267bdc80b4b69a3627cb679dbf82067f519c13c1f1dc20326f9b521cf8c8825  static/js/jardim.js
 363fb99238d4d981ba0b20e3bb0b099e90abe1001db3bbb652317ce10732fa39  static/js/jarros.js
 d744204216288b035da1d3e3d333f868be90a822d8467e439111011a7dd62605  static/js/lembretes.js
-ddc3497abc7361cb8b5bea79b4fffb56eace0a9fe85014f15d2906eafac441f2  static/js/nucleo.js
+59510d5a1cceeb781e58f6fa27488c4fc768f9ad9788f0d2514473c217e08e8a  static/js/nucleo.js
 7855f343988238ab984336b6340ed996a48836489e52eb0ee2f1201765f89f97  static/js/padroes.js
 0497b5ac44d555867ad4fd0ce0ba3e6830f6c1ee7bf2fc897c0739df972807ae  static/js/plantas.js
 53345b6a00a1e967fb28e3777698d5393b7fe5edf72c3f4870dadd939b8f2f68  static/js/resumo.js
