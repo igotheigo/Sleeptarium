@@ -20,17 +20,17 @@ function grade([a, m], dias, coch, vazios) {
     const fala = `${d}${iso === hoje ? ', hoje' : ''}: ${x ? COR_TXT[x.cor].toLowerCase() + (x.late ? ', preenchida depois' : '') : iso > hoje ? 'ainda não chegou' : 'sem registro'}${c ? ', com cochilo' : ''}`;
     h += `<button type="button" class="dia ${x ? x.cor : ''} ${x?.late ? 'depois' : ''} ${iso === hoje ? 'hoje' : ''} ${!x && vazios.has(iso) ? 'aberta' : ''}" data-dia="${iso}" aria-label="${fala}" ${pode ? '' : 'disabled'}><b>${d}</b>${x ? selo(x.cor) : ''}${c ? '<u></u>' : ''}</button>`;
   }
-  return `<div class="mes"><div class="grade">${h}</div></div>`;
+  return `<div class="mes"><div class="grade" style="--s:${Math.ceil((antes + n) / 7)}">${h}</div></div>`;
 }
 export function telaCalendario(raiz) {
   const s = S.sono, hojeM = deIso(s.hoje), dias = principais(s.noites), coch = new Set(s.cochilos.map((c) => c.day)), vazios = new Set(diasVazios()); mes ||= hojeM;
   const primeiros = [...dias.keys(), ...coch].sort()[0], ini = primeiros && primeiros < s.hoje ? deIso(primeiros) : hojeM, q = s.seq;
   const temAntes = () => mes[0] * 12 + mes[1] > ini[0] * 12 + ini[1], temDepois = () => !igual(mes, hojeM);
-  raiz.innerHTML = `<div class="rolo"><div class="coluna"><h1 class="titulo">Calendário</h1>
+  raiz.innerHTML = `<div class="rolo cabe"><div class="coluna"><h1 class="titulo">Calendário</h1>
     <dl class="contas"><div><dt>Seguidas</dt><dd>${q.atual}</dd></div><div><dt>Recorde</dt><dd>${q.recorde}</dd></div><div><dt>Noites boas</dt><dd>${q.total}</dd></div></dl>
     <section class="quadro-mes"><header><button type="button" class="redondo antes" aria-label="Mês anterior">${ic('volta')}</button><h2 aria-live="polite"></h2><button type="button" class="redondo depois-mes" aria-label="Próximo mês">${ic('dir')}</button></header>
       <div class="semana" aria-hidden="true">${['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'].map((d) => `<span>${d}</span>`).join('')}</div><div class="janela"><div class="fita"></div></div></section>
-    <ul class="legenda"></ul><section class="grupo mais-cal"></section></div></div>`;
+    <ul class="legenda"></ul><nav class="mais-cal" aria-label="Mais do mês"></nav></div></div>`;
   const fita = $('.fita', raiz), jan = $('.janela', raiz);
   const m = new Mola(0, (x) => { fita.style.transform = `translateX(${-jan.offsetWidth + x}px)`; });
   function monta() {
@@ -38,10 +38,9 @@ export function telaCalendario(raiz) {
     [...fita.children].forEach((e, i) => { e.inert = i !== 1; });
     $('h2', raiz).textContent = mesTxt(...mes); $('.antes', raiz).disabled = !temAntes(); $('.depois-mes', raiz).disabled = !temDepois();
     const doMes = [...dias].filter(([d]) => igual(deIso(d), mes)).map(([, n]) => n.cor), c = (k) => doMes.filter((x) => x === k).length;
-    $('.legenda', raiz).innerHTML = [['verde', 'acordou no ciclo escolhido'], ['amarelo', 'acordou no ciclo vizinho'], ['vermelho', 'meio de um ciclo, ou longe da meta']].map(([k, t]) => `<li><span class="amostra ${k}">${selo(k)}</span><b>${c(k)}</b><span>${t}</span></li>`).join('');
+    $('.legenda', raiz).innerHTML = [['verde', 'ciclo escolhido'], ['amarelo', 'ciclo vizinho'], ['vermelho', 'longe da meta']].map(([k, t]) => `<li><span class="amostra ${k}">${selo(k)}</span><b>${c(k)}</b><span>${t}</span></li>`).join('');
     const iso = `${mes[0]}-${String(mes[1] + 1).padStart(2, '0')}`, qs = sonhos().length;
     $('.mais-cal', raiz).innerHTML = `${doMes.length >= MIN_NOITES ? `<a class="linha" href="#/resumo/${iso}"><span>Resumo de ${mesTxt(...mes).split(' ')[0]}</span>${ic('dir')}</a>` : ''}<a class="linha" href="#/sonhos"><span>Diário de sonhos</span>${qs ? `<small>${qs}</small>` : ''}${ic('dir')}</a>`;
-    fita.children[1].querySelector('.grade') && (jan.style.height = fita.children[1].offsetHeight + 'px');
     m.pular(0);
   }
   const vai = async (k, v) => { if ((k < 0 && !temAntes()) || (k > 0 && !temDepois())) { m.ir(0, { v, resposta: 0.35 }); return; } await m.ir(-k * jan.offsetWidth, { v, resposta: 0.35 }); mes = soma(mes, k); monta(); };

@@ -7,7 +7,7 @@
 
 **servidor/static/js/**
 - `app.js` - liga as telas (rotas `#/dormir`, `#/calendario`, `#/padroes`, `#/jarros`, `#/ajustes`, `#/contas`)
-- `nucleo.js` - pedidos ao servidor, preferências, temas, molas, folhas (painéis), avisos, ícones
+- `nucleo.js` - pedidos ao servidor, preferências, temas, molas, folhas (painéis), vistas dentro de uma aba (`segmento`), avisos, ícones
 - `estado.js` - o que foi registrado e a fila sem internet
 - `sono.js` - a mesma conta de `sono.py` no aparelho, horas e frases
 - `dormir.js` - aba Dormir, tela de quem está deitado, folhas de acordar, noite esquecida e cochilo
@@ -18,7 +18,7 @@
 - `fundos.js` - os oito cenários (serra, noite, poente, janela, mata, nuvens, estampa, liso) e os três formatos
 - `resumo.js` - resumo do mês, imagem do terrário e diário de sonhos
 - `calendario.js` - mês que desliza e a folha de um dia
-- `padroes.js` - achados e gráficos
+- `padroes.js` - duas vistas: Achados (vira lista de títulos se não couber) e Histórico (gráficos do tamanho do espaço)
 - `plantas.js` - o desenho, o nome e a frase das 40 espécies
 - `arranjo.js` - que planta nasce em cada noite boa e onde fica (sorteio repetível com regra)
 - `solo.js` - a base do jarro: gramado, pedras, terra, raízes e areia

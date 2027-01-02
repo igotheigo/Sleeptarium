@@ -1,4 +1,5 @@
 """Uso de verdade no navegador. Uso: python testes/test_tela.py [pasta-das-fotos]   (pip install playwright, com chromium)"""
+import json
 import logging
 import sys
 import tempfile
@@ -263,8 +264,13 @@ with sync_playwright() as pw:
     pg2.click("#abas a >> nth=2")
     anda(pg2)
     txt = pg2.inner_text("#padroes")
-    ver("padroes", "Tela na última hora" in txt and "não prova de causa" in txt and pg2.locator(".g-noite").count() == 14 and pg2.locator(".linha-ponto").count() >= 2, txt)
+    ver("padroes: achados com o texto", "Tela na última hora" in txt and "não prova de causa" in txt and pg2.locator(".achados article p:visible").count() >= 1, txt)
     foto(pg2, "08-padroes")
+    pg2.click("[data-v=historico]")
+    anda(pg2)
+    a = pg2.evaluate("(()=>{const a=document.querySelector('.area'),s=a.firstElementChild;return [a.clientWidth,a.clientHeight,+s.getAttribute('width'),+s.getAttribute('height')]})()")
+    ver("padroes: historico, com o grafico do tamanho do espaco", pg2.locator(".g-noite").count() == 14 and pg2.locator(".linha-ponto").count() >= 2 and a[:2] == a[2:] and a[1] >= 110, a)
+    foto(pg2, "08b-historico")
     pg2.click(".g-noite >> nth=3")
     anda(pg2)
     ver("toque na barra abre a noite", pg2.is_visible("dialog .ficha"))
@@ -273,7 +279,7 @@ with sync_playwright() as pw:
     ver("sem conta de ADM nao ve contas", pg2.evaluate("location.hash='#/contas'") and (anda(pg2) or pg2.is_visible("#ajustes")) and "Contas de quem usa" not in pg2.inner_text("#ajustes"))
 
     # ---- nada vaza da tela, letra legivel, toque grande
-    for w, h in ((412, 820), (360, 640), (1280, 800), (844, 390)):
+    for w, h in ((412, 820), (360, 640), (1280, 800), (844, 390), (412, 871), (360, 700)):
         pz = celular(w, h, t="2027-01-20T21:00:05-03:00")
         pz.context.request.post(U + "/api/login", data={"username": "ana", "password": "segredo2"}, headers=H)
         pz.goto(U)
@@ -284,8 +290,56 @@ with sync_playwright() as pw:
             r = pz.evaluate("""id=>{const R=document.querySelector('#'+id+' .rolo'),s=[];if(R.scrollWidth>R.clientWidth+1)s.push('rola de lado '+R.scrollWidth);
               for(const e of document.querySelectorAll('#'+id+' :is(button,a,label,input)')){const b=e.getBoundingClientRect();if(!b.width||e.closest('[inert],.fita'))continue;if(b.height<43.5&&!e.closest('.chave,.recado'))s.push('baixo '+e.className+' '+b.height);if(b.right>innerWidth+1||b.left<-1)s.push('fora '+e.className)}
               for(const e of document.querySelectorAll('#'+id+' :is(b,span,p,h1,h2,h3,dd,dt,small,li)')){if(e.scrollWidth>e.clientWidth+2&&getComputedStyle(e).display!=='inline'&&e.clientWidth&&!e.closest('.fita'))s.push('cortado '+e.textContent.slice(0,30))}return s}""", aba)
+            if h in (820, 871, 800, 700) and aba != "ajustes":      # o que cabe num celular de hoje nao pode rolar
+                for v in ("", "historico") if aba == "padroes" else ("",):
+                    if v:
+                        pz.click("[data-v=historico]")
+                        anda(pz)
+                    sobra = pz.evaluate("id=>{const R=document.querySelector('#'+id+' .rolo');return R.scrollHeight-R.clientHeight}", aba)
+                    if sobra > 0:
+                        r.append("rola %d %s" % (sobra, v))
             ver("%dx%d %s" % (w, h, aba), not r, r)
         pz.context.close()
+
+    # ---- telas sem rolagem nos casos cheios: nove achados, sugestao de ciclo, seis ciclos no grafico, mes de seis semanas, meta sem sequencia
+    def cheio(rota):
+        x = rota.fetch()
+        j = x.json()
+        alvo = next(v for v in [j] + [v for v in j.values() if isinstance(v, dict)] if "padroes" in v)
+        alvo["padroes"] = [dict(id="p%d" % i, tipo=("evitar", "atencao", "manter", "neutro")[i // 3], titulo="Comida pesada à noite %d" % i, texto="Com isso você acorda com nota 2,4 em média; sem, 3,9.", noites=42) for i in range(9)]
+        alvo["sugestao"] = 100
+        for i, q in enumerate(alvo["noites"]):
+            q["ciclos"] = 1 + i % 6
+        rota.fulfill(response=x, body=json.dumps(j))
+    pz = celular(412, 871, t="2027-01-20T21:00:05-03:00")
+    pz.context.request.post(U + "/api/login", data={"username": "ana", "password": "segredo2"}, headers=H)
+    pz.route("**/api/state", cheio)
+    pz.goto(U)
+    pz.wait_for_selector(".deitei")
+    anda(pz)
+    rola = lambda: pz.evaluate("(()=>{const R=[...document.querySelectorAll('.rolo')].find(e=>e.clientHeight);return R.scrollHeight-R.clientHeight})()")
+    pz.click(".ciclos button >> nth=0")
+    anda(pz)
+    um = rola()
+    pz.click(".recado button")
+    anda(pz)
+    dois = rola()
+    ver("cheio: dormir com o aviso da meta curta cabe", um == 0 and pz.locator(".previsao .nota").count() == 1, um)
+    ver("cheio: nove achados e a sugestao cabem, so com os titulos", dois <= 0 and pz.locator(".curtos button").count() == 9 and pz.is_visible(".sugestao .sim"), dois)
+    pz.click(".curtos button >> nth=4")
+    anda(pz)
+    ver("o toque abre o texto inteiro", "nota 2,4" in pz.inner_text("dialog") and "Fique de olho" in pz.inner_text("dialog"))
+    pz.click(".fechar")
+    anda(pz)
+    pz.click("[data-v=historico]")
+    anda(pz)
+    ver("cheio: historico com seis linhas cabe", rola() == 0 and pz.locator(".linha-ponto").count() == 6, rola())
+    pz.click("#abas a >> nth=0")
+    anda(pz)
+    pz.click(".recado button")
+    anda(pz)
+    ver("o aviso da sugestao sempre abre em achados", pz.is_visible(".sugestao .sim") and pz.evaluate("location.hash") == "#/padroes")
+    pz.context.close()
 
     # ---- contraste das letras (WCAG AA) nos tres temas, de dia e de noite
     for tema, hora_ in (("terrario", "12:00"), ("terrario", "22:00"), ("branco", "12:00"), ("preto", "12:00")):

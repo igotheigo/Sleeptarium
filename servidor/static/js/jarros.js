@@ -1,6 +1,6 @@
 /* Aba Jarros: os jarros (o atual e os completos) e o compendio (as 40 plantas e as 3 raridades). Tudo sai das noites; so os favoritos sao gravados,
    pelo numero do jarro, nas preferencias da pessoa. */
-import { $, Mola, S, el, folha, guardarPrefs, ic, prefs } from './nucleo.js';
+import { $, S, el, folha, guardarPrefs, htmlSegmento, ic, prefs, segmento } from './nucleo.js';
 import { dataDe } from './sono.js';
 import { ESPECIES, POR_ID } from './plantas.js';
 import { MAX_PLANTAS, jardins, raridades, retratoDe, retratoPlanta, terrario } from './jardim.js';
@@ -13,23 +13,14 @@ const periodo = (j) => `${curta(j.mudas[0].dia, j.mudas[0].dia.slice(0, 4) !== j
 const CHEIO = { atual: 3, total: 1 };          // guardado fica sempre vicoso
 const GRUPOS = [['alta', 'Altas'], ['media', 'Folhagens'], ['flor', 'Flores'], ['baixa', 'Baixas'], ['rasteira', 'Rasteiras']];
 const VISTAS = [['jarros', 'Jarros'], ['compendio', 'Compêndio']];
-let vista = 'jarros', polegar = null, soFav = false;
+const est = { vista: 'jarros', mola: null };
+let soFav = false;
 const favoritos = () => prefs().favorites || [];
 const de28 = (n) => `${n} de ${MAX_PLANTAS}`;
 
 export function telaJarros(raiz) {
-  raiz.innerHTML = `<div class="rolo"><div class="coluna"><h1 class="titulo">Jarros</h1><div class="segmento" role="tablist" aria-label="O que ver"><i></i>${VISTAS.map(([id, n]) => `<button type="button" role="tab" id="aba-${id}" aria-controls="vista" data-v="${id}">${n}</button>`).join('')}</div><div id="vista" role="tabpanel"></div></div></div>`;
-  const s = $('.segmento', raiz), i = $('i', s), antes = polegar?.x ?? VISTAS.findIndex((x) => x[0] === vista);
-  polegar?.parar(); polegar = new Mola(antes, (x) => { i.style.transform = `translateX(${x * 100}%)`; }); polegar.fn(antes);
-  const mostra = (anda) => {
-    for (const b of s.querySelectorAll('button')) { const sim = b.dataset.v === vista; b.setAttribute('aria-selected', String(sim)); b.tabIndex = sim ? 0 : -1; }
-    const v = $('#vista', raiz); v.setAttribute('aria-labelledby', 'aba-' + vista); v.replaceChildren(vista === 'jarros' ? verJarros() : verCompendio());
-    const k = VISTAS.findIndex((x) => x[0] === vista); if (anda) polegar.ir(k, { resposta: 0.3 }); else polegar.pular(k);
-  };
-  const vai = (id) => { if (id && id !== vista) { vista = id; mostra(true); } };
-  s.addEventListener('pointerdown', (e) => vai(e.target.dataset.v)); s.addEventListener('click', (e) => vai(e.target.dataset.v));      // ja troca no toque
-  s.onkeydown = (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { vai(VISTAS.find((x) => x[0] !== vista)[0]); $(`[data-v=${vista}]`, s).focus(); } };
-  mostra(false);
+  raiz.innerHTML = `<div class="rolo"><div class="coluna"><h1 class="titulo">Jarros</h1>${htmlSegmento(VISTAS, 'vista')}<div id="vista" role="tabpanel"></div></div></div>`;
+  segmento(raiz, VISTAS, 'vista', est, (v, qual) => v.replaceChildren(qual === 'jarros' ? verJarros() : verCompendio()));
 }
 
 /* ---------------- jarros */

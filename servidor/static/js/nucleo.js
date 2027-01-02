@@ -149,3 +149,19 @@ export const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke
 const MEDIA = 30;
 addEventListener('click', (e) => { if (!e.isTrusted || !e.target.closest?.('button, a[href], input[type=checkbox]')) return; try { navigator.vibrate?.(MEDIA); } catch { /* aparelho sem vibracao */ } }, true);
 export const novoId = () => [...crypto.getRandomValues(new Uint8Array(10))].map((x) => x.toString(16).padStart(2, '0')).join('');
+
+/* vistas dentro de uma aba (Jarros, Padroes): troca ja no toque e a pilula desliza. `est` = { vista, mola } fica com quem chama e sobrevive aos redesenhos */
+export const htmlSegmento = (vistas, painel) => `<div class="segmento" role="tablist" aria-label="O que ver"><i></i>${vistas.map(([id, n]) => `<button type="button" role="tab" id="aba-${id}" aria-controls="${painel}" data-v="${id}">${n}</button>`).join('')}</div>`;
+export function segmento(raiz, vistas, painel, est, desenha) {
+  const s = $('.segmento', raiz), i = $('i', s), onde = () => vistas.findIndex((x) => x[0] === est.vista), antes = est.mola?.x ?? onde();
+  est.mola?.parar(); est.mola = new Mola(antes, (x) => { i.style.transform = `translateX(${x * 100}%)`; }); est.mola.fn(antes);
+  const mostra = (anda) => {
+    for (const b of s.querySelectorAll('button')) { const sim = b.dataset.v === est.vista; b.setAttribute('aria-selected', String(sim)); b.tabIndex = sim ? 0 : -1; }
+    const v = $('#' + painel, raiz); v.setAttribute('aria-labelledby', 'aba-' + est.vista); desenha(v, est.vista);
+    if (anda) est.mola.ir(onde(), { resposta: 0.3 }); else est.mola.pular(onde());
+  };
+  const vai = (id) => { if (id && id !== est.vista) { est.vista = id; mostra(true); } };
+  s.addEventListener('pointerdown', (e) => vai(e.target.dataset.v)); s.addEventListener('click', (e) => vai(e.target.dataset.v));
+  s.onkeydown = (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { vai(vistas.find((x) => x[0] !== est.vista)[0]); $(`[data-v=${est.vista}]`, s).focus(); } };
+  mostra(false);
+}

@@ -41,7 +41,7 @@ export function telaDormir(raiz) {
   const s = S.sono;
   if (!meta) meta = s.noites.length ? s.noites[s.noites.length - 1].goal : 5;
   const [tipo, txt, acao, qual] = recado();
-  raiz.innerHTML = `<div class="rolo"><div class="casa"><a class="redondo vidro engrenagem" href="#/ajustes" aria-label="Ajustes">${ic('ajustes')}</a>
+  raiz.innerHTML = `<div class="rolo cabe"><div class="casa"><a class="redondo vidro engrenagem" href="#/ajustes" aria-label="Ajustes">${ic('ajustes')}</a>
     <div class="vidraria">${terrario(s.noites, s.seq, { indo: perdida })}</div>
     <p class="recado">${esc(txt)}${acao ? ` <button type="button">${acao}</button>` : ''}</p>
     <section class="escolha"><h1>Quantos ciclos hoje?</h1>${grupoCaras('Quantos ciclos hoje?', meta, rotCiclo).replace('class="caras"', 'class="caras ciclos"')}
@@ -54,7 +54,7 @@ export function telaDormir(raiz) {
   $('.linha-dia', raiz).onclick = (e) => folhaDoDia(e.currentTarget);
   $('.deitei', raiz).onclick = () => { const h = marcasDoDia(); guardarDia(null); deitar('noite', meta, h); };
   $('.cochilo', raiz).onclick = folhaCochilo; $('.esqueci', raiz).onclick = () => folhaEsquecida(); $('.que-horas', raiz).onclick = folhaQueHoras;
-  const b = $('.recado button', raiz); if (b) b.onclick = () => (tipo === 'falta' ? folhaEsquecida(s.seq.falta) : tipo === 'ciclo' ? (location.hash = '#/padroes') : tipo === 'resumo' ? (location.hash = '#/resumo/' + qual) : folhaDia(s.hoje));
+  const b = $('.recado button', raiz); if (b) b.onclick = () => (tipo === 'falta' ? folhaEsquecida(s.seq.falta) : tipo === 'ciclo' ? (location.hash = '#/padroes/achados') : tipo === 'resumo' ? (location.hash = '#/resumo/' + qual) : folhaDia(s.hoje));
   $('.vidraria', raiz).onclick = (e) => { const m = e.target.closest('.muda'); if (m) folhaDia(m.dataset.dia); else { const b = e.target.closest('.bicho'); if (b) folhaRaridade(b.dataset.b); } };
   if (guardado) guardar(raiz);
   if (nova || chegou.length) brotar(raiz); if (perdida) sumir(raiz);

@@ -123,3 +123,14 @@ Pedido do Igor: marcar terrários finalizados como favoritos e exportar a imagem
 - Montar o papel de parede leva até 0,7 s num aparelho seis vezes mais lento que o do teste.
 
 **NÃO verificado:** guardar e compartilhar no Moto.
+
+## 02/01/2027 - versão 1.11: Dormir, Calendário e Padrões sem rolagem
+Pedido do Igor: essas três telas não podem ter rolagem.
+
+- **Dormir:** o jarro ocupa o espaço que sobra, e cresce ou encolhe com a tela e com os avisos.
+- **Calendário:** a grade do mês se estica ou aperta, seja mês de 4, 5 ou 6 semanas. A legenda virou uma linha, e "Resumo" e "Diário de sonhos" viraram dois botões lado a lado.
+- **Padrões:** com 7 noites ou mais, duas vistas, Achados e Histórico, como em Jarros. O gráfico é desenhado do tamanho do espaço. Se os achados não couberem com o texto, ficam só os títulos, e o toque abre o texto. O aviso de sugestão de ciclo sempre abre em Achados.
+- **Medido sem rolar:** 412x871 (o Moto dele, tirado da foto que ele mandou), 412x820, 412x780, 360x700 e 1280x800, inclusive com nove achados mais a sugestão de ciclo em 412x871. Em 360x640, com a tela cheia, ou com o celular deitado, ainda rola: melhor que cortar conteúdo.
+- Jarros continua rolando, porque o compêndio tem 40 plantas.
+
+**NÃO verificado:** no Moto dele, e com a letra do Android aumentada.
