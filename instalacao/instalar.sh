@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # Sleeptarium - instalacao na VM. Roda dentro do bloco colavel (bash <<'INSTALAR').
-REV=c72953b281e01fe4098bdac73778591d57beff05
+REV=267ac93e137454e4d11f8e4adcce6e6088b675ef
 REPO=igotheigo/Sleeptarium
 IP=${SL_IP:-100.80.17.50}
 BASE=${SL_BASE:-/root/sleeptarium}
@@ -54,7 +54,7 @@ cat > "$TMP/manifest" <<'MANIFESTO'
 49d4dae2a6233d2ff918876941793c2253d889a89c2d0b66fc8bb8f05c17f35a  requirements.txt
 f25ffdce5d8d5bda95ad875e7caa106a144ad3db0b5e3eba29c3d2d0c2fb6545  sono.py
 9b8f85e4491c8633cb1d3ceaaed5af6a235e0a6804a8e62db3e72404cb8cce2e  static/css/base.css
-b94a195fb8ea0cf745bde40005b494aeab14976ebbf1e281a4e496909caff690  static/css/telas.css
+577eb4f335012955090a3b5669e4c127999c2ff9a0b29ad9fe5400271b1bac90  static/css/telas.css
 cf237adc28443909f5d438e570504b71a00dbe7b21c8954c337cbd4c941b132b  static/icones/apple-180.png
 fe660b113dea84f652ca4a7a941913a58f3376aca6ebc24346a19d6e04e2ccfc  static/icones/icone-192.png
 fc54ee68b326439242fdb50d805bfe8eee23212e73f69f1627f0b274fa55c1dc  static/icones/icone-512.png
@@ -65,18 +65,18 @@ d28851c402584e30c803ae7ad3619a2ce6f2d3ebea6f91bdb1cdc1a31bf0bd8f  static/icones/
 18abc5e05e3aa3cfb16a7c6ec1e3205ae636816c6f3030210aa299df916f1b00  static/js/ajustes.js
 b6d1515ba70ee88cc6351f6d091c9fcb31604d8e696a37dd2bbe8ae48899131f  static/js/app.js
 fafca957d58766860cea08db009a59fdcc0ae86e5b36686f5832fa6dcc0152a3  static/js/arranjo.js
-6317e6e28145bc68012af8a4874d0731fe82c9641bbec8065d85e5a9c7bfb269  static/js/calendario.js
+403ef06280a20ff91778ff19fddb26773cd5b8f56e3456efc0fa6773416c2213  static/js/calendario.js
 4012cb0fbff273ef7b753df3cc906380396b34a97964e304af13e40dd16fbf80  static/js/caras.js
-df2557b5579ec87ced6d51fb2197694d9d4c9ce623d1d4abf77974847b3150be  static/js/dormir.js
+3e86c3e083256da36b31a081f767dec901013a7a249bfa073067960d4ab6db2e  static/js/dormir.js
 bea9e568b9bffefa5561e58fb2aa49f35703e12da08f147a26b73ebe247b7427  static/js/estado.js
 d1979de7b9579210cd53624bc01f048162cbb38ad81fc90f3c9bdff8ba264956  static/js/fundos.js
 4be95fd3e7338ea56a9c7aaa3bda9e0e154bc08045821ddbadde94c6104a9210  static/js/habitos.js
 fd7f703f3c8f81802d3365c636a9429317f14212db42c36b42131d7934903f4e  static/js/imagem.js
 ee3a3ecb43879485d92e7ac41cffef1faecd46135658d932cefc2aaf7d9e10a2  static/js/jardim.js
-4294e2b5c4a6abc77257eaa3a7e30d5d3457836e3bec50a1216b6ec8d81bd33c  static/js/jarros.js
+e59fc8ab8a3befec8c26a52f451d833b5a077f2f63057d9a213fe524889011c3  static/js/jarros.js
 d744204216288b035da1d3e3d333f868be90a822d8467e439111011a7dd62605  static/js/lembretes.js
-c036a8e51f22e2c28c8705bd7e1ad28e198883b6d93f5175f3b866525ef6977b  static/js/nucleo.js
-dc2376016ab1514f8f125c52a05dec71e303eabd57efed23fdd25363571823df  static/js/padroes.js
+5408ed567a0dee756b598cac320bb38cad66b78899f6d3f39bb64136e42509f6  static/js/nucleo.js
+cbb604f4d50495f5525cf99393df3ca71869864b58e97decd30f31c54e348bd1  static/js/padroes.js
 0497b5ac44d555867ad4fd0ce0ba3e6830f6c1ee7bf2fc897c0739df972807ae  static/js/plantas.js
 f591fc96c6dadafd69cc577cc32e96508012c86f21bab9df8f6e4bd1f713de92  static/js/resumo.js
 91e152ec9b4f1d89d03400d003b1fb65d878a8e4c354926136c9d63ce2cd0f46  static/js/solo.js
